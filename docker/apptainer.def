@@ -1,0 +1,10 @@
+# Apptainer equivalent of Dockerfile.verifier, for Explorer.
+# Build: apptainer build verifier.sif docker/apptainer.def
+Bootstrap: docker
+From: python:3.11-slim
+
+%post
+    pip install --no-cache-dir pandas numpy scikit-learn
+
+%runscript
+    exec python "$@"

@@ -1,0 +1,21 @@
+# Per-library settings. `old_version` is the pinned "older" release that LLM training data
+# resembles; `new_version` is the newest release the verifier installs.
+# Versions are placeholders: pin real values before running the verifier.
+libraries:
+  pandas:
+    old_version: "1.5.3"
+    new_version: "latest"
+    aliases: {pd: pandas}
+  numpy:
+    old_version: "1.23.5"
+    new_version: "latest"
+    aliases: {np: numpy}
+  scikit-learn:
+    import_name: sklearn
+    old_version: "1.1.3"
+    new_version: "latest"
+    aliases: {}
+  torch:
+    old_version: "1.13.1"
+    new_version: "latest"
+    aliases: {}

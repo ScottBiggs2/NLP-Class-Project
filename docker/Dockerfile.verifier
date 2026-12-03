@@ -1,0 +1,14 @@
+# Sandbox for the verifier: runs a code sample against a specific library version.
+# Build:  docker build -f docker/Dockerfile.verifier --build-arg PACKAGES="pandas numpy" -t verifier:new .
+# Pin versions via PACKAGES, e.g. PACKAGES="pandas==1.5.3 numpy==1.23.5".
+FROM python:3.11-slim
+
+ARG PACKAGES="pandas numpy scikit-learn"
+RUN pip install --no-cache-dir ${PACKAGES}
+
+RUN useradd -m sandbox
+USER sandbox
+WORKDIR /work
+
+# The harness mounts the sample at /work/sample.py and passes the -W flags (see verifier/runner.py).
+ENTRYPOINT ["python"]

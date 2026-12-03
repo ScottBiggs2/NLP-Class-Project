@@ -32,7 +32,7 @@ Official library changelogs
 4 libraries
 Retrieval source and rule table
 
-Every code sample is labeled by a verifier: we run it in a Docker sandbox with the newest library installed and record any error or DeprecationWarning.
+Every code sample is labeled by a verifier: we run it in a Docker (or Apptainer if on Explorer) sandbox with the newest library installed and record any error or DeprecationWarning.
 NLP tasks and approach
 Tasks: classification (is this call outdated?), retrieval (find the matching changelog entry) and generation (write the modern replacement).
 Preprocessing: extract code blocks from model answers, parse them with Python's ast, resolve import aliases (pd, np), and drop near-duplicates.
@@ -62,3 +62,35 @@ The fast detector runs constantly; the slower fixer runs only on demand.
 
 
 ```
+---
+
+## Repo layout / quickstart
+
+Status: scaffolding only. There is no training or model code. The rule baseline, parsing, extraction,
+metrics and verifier harness work; dataset loaders, changelog scraping and fixer eval are stubs
+(`NotImplementedError`). The Docker/Apptainer backends build correct commands but have not been run.
+
+```
+uv sync
+uv run pytest
+uv run ruff check .
+uv run outdated-checker check tests/fixtures/sample_old.py   # rule baseline
+uv run outdated-checker extract tests/fixtures/sample_answer.md
+uv run outdated-checker verify FILE --backend docker --image verifier:new
+```
+
+| Path | Purpose |
+|---|---|
+| `configs/libraries.yaml` | Per-library old/new versions and import aliases (versions are placeholders) |
+| `configs/rules_seed.json` | Small seed old-to-new rule table for the baseline |
+| `data/sources.md` | The five data sources and their status; `data/{raw,interim,processed}` are git-ignored |
+| `docker/` | Verifier sandbox images (Docker, Apptainer for Explorer) |
+| `src/outdated_checker/data/` | Source adapters (stubs), code-block extraction, dedupe, splits (incl. leakage split) |
+| `src/outdated_checker/parsing/` | `ast` import-alias resolution and API reference extraction |
+| `src/outdated_checker/baseline/` | Rule-based detector (the baseline ML must beat) |
+| `src/outdated_checker/verifier/` | Sandbox runners, harness (captures errors and DeprecationWarnings), labeling |
+| `src/outdated_checker/eval/` | Macro-F1 metrics, detector eval, fixer eval (stub) |
+| `src/outdated_checker/interfaces.py` | `Detector` / `Retriever` / `Fixer` protocols for the models to plug into |
+
+Known baseline limitation: methods on variables are only resolved when assigned directly from
+`pd.DataFrame(...)` / `pd.read_*(...)`, so `df.append` is caught but `self.df.append` is not.

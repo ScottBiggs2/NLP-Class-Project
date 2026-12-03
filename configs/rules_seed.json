@@ -1,0 +1,32 @@
+[
+  {
+    "old_api": "pandas.DataFrame.append",
+    "new_api": "pandas.concat",
+    "library": "pandas",
+    "note": "DataFrame.append removed in pandas 2.0; use pd.concat([df, other])."
+  },
+  {
+    "old_api": "numpy.float",
+    "new_api": "float",
+    "library": "numpy",
+    "note": "Alias removed in NumPy 1.24; use builtin float or numpy.float64."
+  },
+  {
+    "old_api": "numpy.int",
+    "new_api": "int",
+    "library": "numpy",
+    "note": "Alias removed in NumPy 1.24; use builtin int or numpy.int64."
+  },
+  {
+    "old_api": "pandas.read_csv.error_bad_lines",
+    "new_api": "pandas.read_csv.on_bad_lines",
+    "library": "pandas",
+    "note": "Keyword removed in pandas 2.0."
+  },
+  {
+    "old_api": "sklearn.datasets.load_boston",
+    "new_api": "sklearn.datasets.fetch_california_housing",
+    "library": "scikit-learn",
+    "note": "load_boston removed in scikit-learn 1.2."
+  }
+]

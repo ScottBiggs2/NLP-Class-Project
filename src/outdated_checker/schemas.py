@@ -1,0 +1,65 @@
+"""Shared data models. All on-disk datasets are JSONL of these models."""
+
+from __future__ import annotations
+
+from datetime import date
+from enum import Enum
+
+from pydantic import BaseModel, Field
+
+
+class Label(str, Enum):
+    CURRENT = "current"  # runs clean on the newest library version
+    OUTDATED = "outdated"  # warns or fails on the newest version because of a changed API
+    BROKEN = "broken"  # fails for reasons unrelated to API evolution (or timed out)
+
+
+class ApiMapping(BaseModel):
+    """A known old -> new API replacement (Wang et al., EDAPIBench, changelogs, ...)."""
+
+    old_api: str  # fully qualified, e.g. "pandas.DataFrame.append"
+    new_api: str | None = None
+    library: str
+    note: str = ""
+    deprecated_in: str | None = None  # library version
+    removed_in: str | None = None
+    deprecated_on: date | None = None  # release date, used for the leakage split
+
+
+class CodeSample(BaseModel):
+    id: str
+    source: str  # key from data/sources.md, e.g. "wang_icse25"
+    library: str | None = None
+    prompt: str | None = None
+    code: str
+    label: Label | None = None  # filled in by the verifier
+    outdated_apis: list[str] = Field(default_factory=list)  # gold old_api names, if known
+
+
+class Finding(BaseModel):
+    """A flagged span in a file. Lines are 1-indexed, columns 0-indexed (ast convention)."""
+
+    old_api: str
+    new_api: str | None = None
+    line: int
+    col: int
+    end_line: int
+    end_col: int
+    message: str = ""
+    score: float = 1.0  # rules emit 1.0; the ML detector emits a probability
+
+
+class VerifierResult(BaseModel):
+    exit_code: int
+    stdout: str = ""
+    stderr: str = ""
+    warnings: list[str] = Field(default_factory=list)  # Deprecation/FutureWarning lines
+    error_type: str | None = None  # last exception class seen in stderr
+    timed_out: bool = False
+
+
+class ChangelogEntry(BaseModel):
+    library: str
+    version: str
+    text: str
+    apis: list[str] = Field(default_factory=list)
