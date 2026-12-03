@@ -68,7 +68,27 @@ The fast detector runs constantly; the slower fixer runs only on demand.
 
 Status: scaffolding only. There is no training or model code. The rule baseline, parsing, extraction,
 metrics and verifier harness work; dataset loaders, changelog scraping and fixer eval are stubs
-(`NotImplementedError`). The Docker/Apptainer backends build correct commands but have not been run.
+(`NotImplementedError`). The Docker backend is verified (pandas/numpy/scikit-learn, aarch64);
+Apptainer and PyTorch images are untested. Note old versions already emit DeprecationWarnings, so
+`verifier:old` labels the fixture `outdated` too; the label is not "warning-free on old".
+
+**macOS note (iCloud Desktop):** if the repo lives under `~/Desktop`/`~/Documents`, macOS marks
+files in `.venv` as hidden, and Python 3.12.4+ then ignores the editable-install `.pth`
+(`ModuleNotFoundError: outdated_checker`). One-time fix: keep the real venv outside iCloud and
+symlink it, so plain `uv run ...` keeps working:
+
+```
+rm -rf .venv && mkdir -p ~/.venvs && ln -s ~/.venvs/outdated-checker .venv && uv sync
+```
+
+(Tests also set `pythonpath = ["src"]`, so `pytest` works either way.)
+
+Verifier images (versions from `configs/libraries.yaml`):
+
+```
+docker build -f docker/Dockerfile.verifier --build-arg PACKAGES="pandas numpy scikit-learn" -t verifier:new .
+docker build -f docker/Dockerfile.verifier --build-arg PACKAGES="pandas==1.5.3 numpy==1.23.5 scikit-learn==1.1.3" -t verifier:old .
+```
 
 ```
 uv sync
@@ -76,7 +96,7 @@ uv run pytest
 uv run ruff check .
 uv run outdated-checker check tests/fixtures/sample_old.py   # rule baseline
 uv run outdated-checker extract tests/fixtures/sample_answer.md
-uv run outdated-checker verify FILE --backend docker --image verifier:new
+uv run outdated-checker verify tests/fixtures/runnable_old.py --image verifier:new
 ```
 
 | Path | Purpose |

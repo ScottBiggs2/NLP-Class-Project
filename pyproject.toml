@@ -24,6 +24,7 @@ packages = ["src/outdated_checker"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["src"]  # tests import the package without relying on the editable-install .pth
 
 [tool.ruff]
 line-length = 100
