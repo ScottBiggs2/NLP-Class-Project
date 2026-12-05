@@ -53,8 +53,10 @@ class VerifierResult(BaseModel):
     exit_code: int
     stdout: str = ""
     stderr: str = ""
-    warnings: list[str] = Field(default_factory=list)  # Deprecation/FutureWarning lines
+    warnings: list[str] = Field(default_factory=list)  # Deprecation/FutureWarning from the sample
+    other_warnings: list[str] = Field(default_factory=list)  # same, raised elsewhere (audit only)
     error_type: str | None = None  # last exception class seen in stderr
+    error_message: str | None = None
     timed_out: bool = False
 
 
@@ -63,3 +65,23 @@ class ChangelogEntry(BaseModel):
     version: str
     text: str
     apis: list[str] = Field(default_factory=list)
+
+
+class Question(BaseModel):
+    """A coding question with executable asserts (from AceCode)."""
+
+    id: str
+    source: str
+    text: str
+    tests: list[str]
+    entry_point: str | None = None  # function the tests call, e.g. "find_palindromes"
+
+
+class PromptRecord(BaseModel):
+    """One chat prompt sent to the generator. Plain and nudged variants share `question_id`."""
+
+    prompt_id: str  # f"{question_id}:{variant}"
+    question_id: str
+    variant: str  # "plain" | "nudged"
+    nudge_id: str | None = None
+    messages: list[dict[str, str]]

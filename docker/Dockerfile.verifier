@@ -1,11 +1,19 @@
-# Sandbox for the verifier: runs a code sample against a specific library version.
-# Build:  docker build -f docker/Dockerfile.verifier --build-arg PACKAGES="pandas numpy" -t verifier:new .
-# Pin versions via PACKAGES, e.g. PACKAGES="pandas==1.5.3 numpy==1.23.5".
-FROM python:3.11-slim
+# Sandbox for the verifier: runs a code sample against a specific Python + library versions.
+#
+# Newest environment (labels "outdated"):
+#   docker build -f docker/Dockerfile.verifier -t verifier:new .
+# Pinned older environment (optional cross-check):
+#   docker build -f docker/Dockerfile.verifier --build-arg PYTHON_VERSION=3.11 \
+#     --build-arg PACKAGES="pandas==1.5.3 numpy==1.23.5 scikit-learn==1.1.3" -t verifier:old .
+ARG PYTHON_VERSION=3.13
+FROM python:${PYTHON_VERSION}-slim
 
-ARG PACKAGES="pandas numpy scikit-learn"
-RUN pip install --no-cache-dir ${PACKAGES}
+ARG PACKAGES="pandas numpy scipy scikit-learn matplotlib requests torch"
+# CPU-only torch wheels (the default x86_64 wheel drags in GBs of CUDA libraries).
+ARG PIP_ARGS="--extra-index-url https://download.pytorch.org/whl/cpu"
+RUN pip install --no-cache-dir ${PIP_ARGS} ${PACKAGES}
 
+ENV MPLBACKEND=Agg PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1
 RUN useradd -m sandbox
 USER sandbox
 WORKDIR /work

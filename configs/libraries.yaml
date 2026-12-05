@@ -1,7 +1,8 @@
 # Per-library settings. `old_version` is the pinned "older" release that LLM training data
 # resembles; `new_version` is the newest release the verifier installs.
 # pandas/numpy/scikit-learn versions below were built and verified in Docker (python 3.11, aarch64)
-# on 2026-12-03. torch is NOT yet verified (large image; test on Explorer).
+# on 2026-12-03. `verifier:new` was rebuilt 2026-12-05 on Python 3.13.18 with: pandas 3.1.2, numpy 2.5.5,
+# scipy 1.18.1, scikit-learn 1.9.1, matplotlib 3.11.2, requests 2.34.2, torch 2.15.0 (CPU).
 libraries:
   pandas:
     old_version: "1.5.3"
@@ -9,7 +10,7 @@ libraries:
     aliases: {pd: pandas}
   numpy:
     old_version: "1.23.5"
-    new_version: "2.4.6"
+    new_version: "2.5.5"
     aliases: {np: numpy}
   scikit-learn:
     import_name: sklearn

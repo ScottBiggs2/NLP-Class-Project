@@ -8,7 +8,7 @@ from typing import Annotated
 import typer
 
 from .baseline.rules import RuleDetector, RuleTable
-from .config import DEFAULT_RULES
+from .config import DATA_DIR, DEFAULT_RULES
 from .data.extract import extract_code_blocks
 from .verifier.harness import run_sample
 from .verifier.label import label_run
@@ -67,3 +67,44 @@ def build_rules() -> None:
     from .baseline.build_table import scrape_changelog
 
     scrape_changelog("pandas")
+
+
+@app.command()
+def download(source: str) -> None:
+    """Download a dataset into data/raw/<source>/ (e.g. `acecode`, ~1 GB)."""
+    from .data.sources import SOURCES
+
+    if source not in SOURCES:
+        raise typer.BadParameter(f"unknown source {source!r}; choose from {sorted(SOURCES)}")
+    SOURCES[source]().download()
+
+
+@app.command("prepare-questions")
+def prepare_questions(
+    n: Annotated[int, typer.Option(help="Questions to keep")] = 8000,
+    seed: int = 0,
+    out: Path = DATA_DIR / "interim" / "questions.jsonl",
+) -> None:
+    """Filter AceCode, find each question's entry point, sample n, write JSONL."""
+    from .data.questions import sample_questions
+    from .data.sources import AceCode
+    from .io import write_jsonl
+
+    qs = sample_questions(AceCode().load(), n=n, seed=seed)
+    typer.echo(f"wrote {write_jsonl(out, qs)} questions to {out}")
+
+
+@app.command("make-prompts")
+def make_prompts(
+    questions: Path = DATA_DIR / "interim" / "questions.jsonl",
+    out: Path = DATA_DIR / "interim" / "prompts.jsonl",
+    seed: int = 0,
+) -> None:
+    """Write plain + nudged prompts (two per question) for the generator."""
+    from .config import load_nudges
+    from .data.prompts import build_all
+    from .io import read_jsonl, write_jsonl
+    from .schemas import Question
+
+    prompts = build_all(read_jsonl(questions, Question), load_nudges(), seed)
+    typer.echo(f"wrote {write_jsonl(out, prompts)} prompts to {out}")

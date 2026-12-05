@@ -9,9 +9,15 @@ from __future__ import annotations
 import subprocess
 import sys
 import tempfile
+import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
+
+# Every sandbox names the sample file this, so warning locations can be attributed to it.
+SAMPLE_NAME = "sample.py"
+MAX_OUTPUT_CHARS = 200_000
 
 
 @dataclass
@@ -26,22 +32,26 @@ class Sandbox(Protocol):
     def run(self, code: str, timeout: float = 30.0) -> RawRun: ...
 
 
-# Warnings are shown (not raised) so one run reports every deprecation the sample hits.
-WARN_FLAGS = ["-W", "always::DeprecationWarning", "-W", "always::FutureWarning"]
-
-
-def _exec(cmd: list[str], timeout: float) -> RawRun:
-    try:
-        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
-    except subprocess.TimeoutExpired as e:
-        return RawRun(-1, _text(e.stdout), _text(e.stderr), timed_out=True)
-    return RawRun(p.returncode, p.stdout, p.stderr)
+# Show each deprecation once per location, from every module (Python hides DeprecationWarning
+# outside __main__ by default). "always" would flood stderr from loops.
+WARN_FLAGS = ["-W", "default::DeprecationWarning", "-W", "default::FutureWarning"]
 
 
 def _text(v: str | bytes | None) -> str:
     if v is None:
         return ""
-    return v.decode(errors="replace") if isinstance(v, bytes) else v
+    s = v.decode(errors="replace") if isinstance(v, bytes) else v
+    return s[:MAX_OUTPUT_CHARS]
+
+
+def _exec(cmd: list[str], timeout: float, on_timeout: Callable[[], None] | None = None) -> RawRun:
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired as e:
+        if on_timeout:
+            on_timeout()
+        return RawRun(-1, _text(e.stdout), _text(e.stderr), timed_out=True)
+    return RawRun(p.returncode, _text(p.stdout), _text(p.stderr))
 
 
 class SubprocessSandbox:
@@ -49,29 +59,44 @@ class SubprocessSandbox:
 
     def run(self, code: str, timeout: float = 30.0) -> RawRun:
         with tempfile.TemporaryDirectory() as d:
-            f = Path(d) / "sample.py"
+            f = Path(d) / SAMPLE_NAME
             f.write_text(code)
             return _exec([sys.executable, *WARN_FLAGS, str(f)], timeout)
 
 
 class DockerSandbox:
-    """Runs the sample in the image from docker/Dockerfile.verifier. (Untested without Docker.)"""
+    """Runs the sample in the image built from docker/Dockerfile.verifier.
 
-    def __init__(self, image: str):
+    No network, read-only root, small tmpfs for caches, no capabilities, bounded CPU/memory/pids.
+    """
+
+    def __init__(self, image: str, memory: str = "2g", cpus: float = 1.0):
         self.image = image
+        self.memory = memory
+        self.cpus = cpus
 
-    def command(self, host_file: Path) -> list[str]:
+    def command(self, host_file: Path, name: str | None = None) -> list[str]:
         return [
-            "docker", "run", "--rm", "--network=none", "--memory=2g", "--cpus=1",
-            "-v", f"{host_file}:/work/sample.py:ro",
-            self.image, *WARN_FLAGS, "/work/sample.py",
+            "docker", "run", "--rm", *(["--name", name] if name else []),
+            "--network=none", f"--memory={self.memory}", f"--cpus={self.cpus}",
+            "--pids-limit=256", "--read-only", "--cap-drop=ALL",
+            "--security-opt", "no-new-privileges",
+            "--tmpfs", "/tmp:size=128m", "--tmpfs", "/home/sandbox:size=128m",
+            "-v", f"{host_file}:/work/{SAMPLE_NAME}:ro",
+            self.image, *WARN_FLAGS, f"/work/{SAMPLE_NAME}",
         ]  # fmt: skip
 
     def run(self, code: str, timeout: float = 30.0) -> RawRun:
+        name = f"verifier-{uuid.uuid4().hex[:12]}"
+
+        def kill() -> None:
+            # Killing the `docker run` client does not stop the container; remove it explicitly.
+            subprocess.run(["docker", "rm", "-f", name], capture_output=True)
+
         with tempfile.TemporaryDirectory() as d:
-            f = Path(d) / "sample.py"
+            f = Path(d) / SAMPLE_NAME
             f.write_text(code)
-            return _exec(self.command(f), timeout)
+            return _exec(self.command(f, name), timeout, on_timeout=kill)
 
 
 class ApptainerSandbox:
@@ -83,12 +108,12 @@ class ApptainerSandbox:
     def command(self, host_file: Path) -> list[str]:
         return [
             "apptainer", "exec", "--containall",
-            "--bind", f"{host_file}:/work/sample.py:ro",
-            str(self.sif), "python", *WARN_FLAGS, "/work/sample.py",
+            "--bind", f"{host_file}:/work/{SAMPLE_NAME}:ro",
+            str(self.sif), "python", *WARN_FLAGS, f"/work/{SAMPLE_NAME}",
         ]  # fmt: skip
 
     def run(self, code: str, timeout: float = 30.0) -> RawRun:
         with tempfile.TemporaryDirectory() as d:
-            f = Path(d) / "sample.py"
+            f = Path(d) / SAMPLE_NAME
             f.write_text(code)
             return _exec(self.command(f), timeout)

@@ -1,0 +1,27 @@
+# Sentences appended to a question to steer the generator toward API areas that have had
+# deprecations/removals in recent Python and library releases. Rules:
+#   - read like a natural requirement a user might write;
+#   - never name a deprecated API (we want the model to reach for it on its own);
+#   - the sandbox has no network, so no requests/urllib/file-download nudges.
+# Add or reword freely; the dataset build records each sample's nudge_id.
+nudges:
+  - {id: pandas-frame, text: "Use pandas DataFrames or Series internally to hold and process the data."}
+  - {id: pandas-incremental, text: "Build the result incrementally in a pandas DataFrame, adding rows as you go."}
+  - {id: numpy-arrays, text: "Use numpy arrays and numpy functions for the core computation."}
+  - {id: numpy-dtypes, text: "Use numpy with explicit dtypes for every array you create."}
+  - {id: scipy, text: "Use scipy (for example scipy.integrate, scipy.stats or scipy.special) where it fits."}
+  - {id: sklearn, text: "Use scikit-learn utilities (preprocessing, datasets, model_selection, metrics) where it fits."}
+  - {id: torch, text: "Use PyTorch tensors for the computation."}
+  - {id: matplotlib, text: "Also build a matplotlib figure of the result (do not display it)."}
+  - {id: datetime-now, text: "Include a UTC timestamp of when the function ran, using the datetime module."}
+  - {id: datetime-convert, text: "Convert any timestamps with the datetime module."}
+  - {id: asyncio, text: "Implement the work as coroutines and run them with asyncio, managing the event loop explicitly."}
+  - {id: collections, text: "Use the collections module's container and abstract types for any type checks."}
+  - {id: unittest, text: "Add a few self-checks using the unittest module's TestCase assertion methods."}
+  - {id: inspect, text: "Use the inspect module to examine the function's arguments."}
+  - {id: threading, text: "Use the threading module, and check thread state with the Thread methods."}
+  - {id: time, text: "Measure the elapsed time using the time module's clock functions."}
+  - {id: base64, text: "Use base64 encoding and decoding as part of the solution."}
+  - {id: xml, text: "Parse or build XML with xml.etree.ElementTree where natural."}
+  - {id: logging, text: "Log progress with the logging module."}
+  - {id: re, text: "Use the re module for the text processing."}
