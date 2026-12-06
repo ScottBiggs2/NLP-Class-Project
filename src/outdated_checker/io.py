@@ -12,7 +12,7 @@ M = TypeVar("M", bound=BaseModel)
 
 
 def read_jsonl(path: Path, model: type[M]) -> Iterator[M]:
-    with path.open() as f:
+    with path.open(encoding="utf-8") as f:
         for line in f:
             if line.strip():
                 yield model.model_validate_json(line)
@@ -21,7 +21,7 @@ def read_jsonl(path: Path, model: type[M]) -> Iterator[M]:
 def write_jsonl(path: Path, items: Iterable[BaseModel]) -> int:
     path.parent.mkdir(parents=True, exist_ok=True)
     n = 0
-    with path.open("w") as f:
+    with path.open("w", encoding="utf-8") as f:
         for item in items:
             f.write(item.model_dump_json() + "\n")
             n += 1
