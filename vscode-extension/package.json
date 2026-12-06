@@ -2,23 +2,49 @@
   "name": "outdated-ai-code-checker",
   "displayName": "Outdated AI Code Checker",
   "description": "Flag outdated Python APIs using the project detector.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "cs6120-project",
-  "engines": { "vscode": "^1.85.0" },
-  "categories": ["Linters"],
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Linters"
+  ],
   "main": "./extension.js",
-  "activationEvents": ["onLanguage:python", "onCommand:outdatedChecker.check"],
-  "capabilities": { "untrustedWorkspaces": { "supported": false } },
-  "scripts": { "test": "node --test tests/extension.test.js" },
+  "activationEvents": [
+    "onLanguage:python",
+    "onCommand:outdatedChecker.check"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    }
+  },
+  "scripts": {
+    "test": "node --test tests/extension.test.js"
+  },
   "contributes": {
     "commands": [
-      { "command": "outdatedChecker.check", "title": "Outdated Checker: Check Current File" }
+      {
+        "command": "outdatedChecker.check",
+        "title": "Outdated Checker: Check Current File"
+      }
     ],
     "configuration": {
       "title": "Outdated Checker",
       "properties": {
-        "outdatedChecker.pythonPath": { "type": "string", "default": "", "scope": "machine-overridable", "description": "Python executable with the project dependencies installed. Defaults to the repository .venv, then system Python." },
-        "outdatedChecker.detectorFactory": { "type": "string", "default": "", "scope": "machine-overridable", "description": "Optional Python module:factory for a Detector implementation. Empty uses RuleDetector." }
+        "outdatedChecker.pythonPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine-overridable",
+          "description": "Python executable with the project dependencies installed. Defaults to the repository .venv, then system Python."
+        },
+        "outdatedChecker.detectorFactory": {
+          "type": "string",
+          "default": "outdated_checker.detector.onnx_detector:default_detector",
+          "scope": "machine-overridable",
+          "description": "Detector module:factory. Empty uses RuleDetector; default uses ONNX INT8."
+        }
       }
     }
   }

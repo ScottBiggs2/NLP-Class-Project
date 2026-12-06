@@ -1,24 +1,29 @@
 # Outdated AI Code Checker — VS Code extension
 
-This is the first extension framework for the CS 6120 project. It uses the existing Python RuleDetector and Finding schema. It checks Python files when opened or saved, shows warnings and offers a Quick Fix action that displays the replacement recommendation. It does not execute the Python source being checked.
+CS 6120 project extension. Detects outdated Python APIs on open/save, displays diagnostics, and offers a Qwen Quick Fix with a diff preview and confirmation. It does not execute checked source.
 
-## Run locally
+## Setup
 
-1. From the repository root run `uv sync` (Python 3.10+). Alternatively install the project in a Python virtual environment with `python -m pip install -e .`.
-2. Open the **vscode-extension** directory itself in VS Code (`code vscode-extension` or File > Open Folder).
-3. Trust the project folder if prompted. Press F5 and select Run Outdated Checker Extension if needed.
-4. In the Extension Development Host, open `tests/fixtures/sample_old.py` from the original repository. Save it. Expect four warnings. Open Problems or hover over a warning, then use Ctrl+. (macOS Cmd+.) to review the suggested replacement.
-5. To run manually, use the command palette and select Outdated Checker: Check Current File.
+1. Merge the `codebert-onnx` and `qwen-fixer` backend branches into the same repository (coordinate with teammates). Keep this `vscode-extension` directory at the repository root. Do not replace teammates' backend files with this package.
+2. From the root, install dependencies and export the trained model if not already exported:
+   ```sh
+   uv sync --extra ml --extra onnx
+   uv run --extra ml --extra onnx python -m outdated_checker.detector.onnx_export
+   uv run --extra ml --extra onnx python -m outdated_checker.detector.onnx_bench
+   ```
+   The detector expects `outputs/codebert-onnx/model.int8.onnx`, `tokenizer.json`, and `detector.json`. For runtime only, use `uv sync --extra onnx` if the resolved environment includes numpy and tokenizers; otherwise install the missing runtime dependencies or keep the ML extra installed. The ONNX detector does not import torch. Check the trained model is available before exporting. Run `uv lock` if dependencies change during merging.
+3. Install Ollama, start its service and run `ollama pull qwen2.5-coder:3b` once.
+4. Open `vscode-extension` in VS Code and press F5. Trust the project when prompted. Open a Python file in the development host and save it. Use Problems or Ctrl+. (Cmd+. on macOS), then choose **Fix with Qwen**.
+5. Review the diff and notes, then select Apply Fix or Cancel. Changes remain unsaved until you save the document. If the source changes while Qwen runs, the proposed fix is discarded.
 
-The extension uses plain JavaScript; no npm install or compilation is required. If Python is not found, set `outdatedChecker.pythonPath` to the full executable path for your environment. Errors appear in the Outdated Checker output channel. The extension must remain inside the repository to find the backend and configs.
+## Settings and integration
 
-## Backend integration
-
-`checker.py` accepts JSON on stdin (`code`, optional `detectorFactory`) and returns a JSON array using the existing `Finding` schema. Diagnostics convert AST byte offsets into VS Code UTF-16 offsets. The default detector is the rule baseline. When CodeBERT is ready, a teammate can supply a zero-argument factory returning an implementation of `Detector.predict(code)` and set `outdatedChecker.detectorFactory` to `module:factory`. The factory and detector must not print logs to stdout (use stderr). This setting loads Python code, so only configure trusted modules. Each check currently starts a Python subprocess; persistent model serving and latency optimization remain future work.
-
-Quick Fix currently shows the replacement guidance instead of modifying source: replacements such as DataFrame.append and read_csv(error_bad_lines=...) require context and cannot safely be implemented as a string replacement. When Qwen and the retriever are ready, connect the existing `Retriever.retrieve` and `Fixer.fix` protocols to an on-demand action, preview the resulting code, and apply it only after user confirmation. No AI fixer or CodeBERT weights are included in this framework.
+- `outdatedChecker.pythonPath`: defaults to the repository `.venv`, then system Python.
+- `outdatedChecker.detectorFactory`: defaults to `outdated_checker.detector.onnx_detector:default_detector`. Set to an empty string explicitly to test the rule baseline. Only configure trusted factories.
+- The checker uses a persistent Python subprocess with newline-delimited JSON. Each detector is loaded once and reused across saves. The process restarts on configuration changes or failures that terminate it; it is killed when the extension deactivates. The original one-shot JSON interface remains available.
+- The fixer calls `python -m outdated_checker.fixer.bridge` from the repository root with `code` and the original `finding` on stdin. The bridge returns `fixed_code`, `changed`, `edit`, `notes`, `resolved`, and `model`. The full-file diff is used instead of reconstructing the line edit; both are equivalent per the bridge contract. No change is applied when `changed` is false. The extension timeout is 180 seconds (the backend Ollama request timeout is 120 seconds). Errors appear in the Outdated Checker output channel.
+- Timings depend on hardware and model availability. No model weights are bundled.
 
 ## Tests
 
-From the repository root: `uv run pytest`.
-From `vscode-extension`: `npm test` (Node 18+; uses built-in test runner and a mocked VS Code API). To test the bridge directly from the repository root: `uv run python vscode-extension/tests/test_checker.py`.
+Run `npm test` inside `vscode-extension` (Node 18+ and Python available). This uses mock Python subprocesses to check process reuse and the fixer JSON interface. From the repository root run `uv run python vscode-extension/tests/test_checker.py` to test detector caching. For full integration, use the merged backend, actual ONNX files and Ollama, then test a deprecated API in the VS Code development host. No npm dependencies or compilation are required.
