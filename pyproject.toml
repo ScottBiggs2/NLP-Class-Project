@@ -19,6 +19,11 @@ ml = [
     "torch>=2.14.1",
     "transformers>=5.20.2",
 ]
+onnx = [
+    "onnx>=1.23.2",
+    "onnxruntime>=1.23.2",
+    "onnxscript>=0.7.2",
+]
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.5"]
