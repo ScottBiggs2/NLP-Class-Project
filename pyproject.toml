@@ -14,6 +14,12 @@ dependencies = [
 [project.scripts]
 outdated-checker = "outdated_checker.cli:app"
 
+[project.optional-dependencies]
+ml = [
+    "torch>=2.14.1",
+    "transformers>=5.20.2",
+]
+
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.5"]
 
