@@ -80,7 +80,8 @@ def handle(
 
 def main() -> None:
     try:
-        request = json.loads(sys.stdin.buffer.read().decode("utf-8"))
+        # utf-8-sig: tolerate a BOM (PowerShell adds one when piping into a process).
+        request = json.loads(sys.stdin.buffer.read().decode("utf-8-sig"))
         model = request.get("model") or DEFAULT_MODEL
         client = OllamaClient(model=model, host=request.get("host") or DEFAULT_HOST)
         response = handle(request, LLMFixer(client), RuleNoteRetriever(), RuleDetector(), model)
