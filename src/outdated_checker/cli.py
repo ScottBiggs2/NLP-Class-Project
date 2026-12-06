@@ -108,3 +108,73 @@ def make_prompts(
 
     prompts = build_all(read_jsonl(questions, Question), load_nudges(), seed)
     typer.echo(f"wrote {write_jsonl(out, prompts)} prompts to {out}")
+
+
+@app.command()
+def generate(
+    prompts: Path = DATA_DIR / "interim" / "prompts.jsonl",
+    out: Path = DATA_DIR / "raw" / "generations" / "llama31_8b.jsonl",
+    model: str = "meta-llama/Llama-3.1-8B-Instruct",
+    samples: int = 2,
+    temperature: float = 0.8,
+    limit: Annotated[int, typer.Option(help="Only the first N prompts (smoke test); 0 = all")] = 0,
+) -> None:
+    """Sample answers with vLLM (GPU node). Resumes from `out` if it already exists."""
+    from .data.generate import generate as run_generate
+    from .io import read_jsonl
+    from .schemas import PromptRecord
+
+    ps = list(read_jsonl(prompts, PromptRecord))
+    if limit:
+        ps = ps[:limit]
+    n = run_generate(ps, out, model=model, samples=samples, temperature=temperature)
+    typer.echo(f"wrote {n} new generations to {out}")
+
+
+@app.command("build-dataset")
+def build_dataset(
+    generations: Path = DATA_DIR / "raw" / "generations" / "llama31_8b.jsonl",
+    questions: Path = DATA_DIR / "interim" / "questions.jsonl",
+    prompts: Path = DATA_DIR / "interim" / "prompts.jsonl",
+    out: Path = DATA_DIR / "processed" / "labeled.jsonl",
+    backend: Annotated[str, typer.Option(help="docker | apptainer")] = "docker",
+    image: str = "verifier:new",
+    workers: int = 8,
+    timeout: float = 30.0,
+) -> None:
+    """Extract code, dedupe, verify in the sandbox and write labeled samples."""
+    from collections import Counter
+
+    from .data.build import label_samples, to_samples
+    from .io import read_jsonl, write_jsonl
+    from .schemas import Generation, PromptRecord, Question
+
+    sandbox: Sandbox = (
+        DockerSandbox(image) if backend == "docker" else ApptainerSandbox(Path(image))
+    )
+    pmap = {p.prompt_id: p for p in read_jsonl(prompts, PromptRecord)}
+    qmap = {q.id: q for q in read_jsonl(questions, Question)}
+    samples = to_samples(read_jsonl(generations, Generation), pmap)
+    labeled = label_samples(samples, qmap, sandbox, workers, timeout)
+    write_jsonl(out, labeled)
+    counts = Counter((s.variant, s.label.value if s.label else None) for s in labeled)
+    typer.echo(f"wrote {len(labeled)} labeled samples to {out}\n{dict(counts)}")
+
+
+@app.command("build-pairs")
+def build_pairs(
+    labeled: Path = DATA_DIR / "processed" / "labeled.jsonl",
+    prompts: Path = DATA_DIR / "interim" / "prompts.jsonl",
+    out_dir: Path = DATA_DIR / "processed",
+    max_per_question: int = 2,
+    seed: int = 0,
+) -> None:
+    """Pair CURRENT vs OUTDATED answers per question; write group-split train/val/test JSONL."""
+    from .data.build import make_pairs, split_pairs
+    from .io import read_jsonl, write_jsonl
+    from .schemas import CodeSample, PromptRecord
+
+    pmap = {p.prompt_id: p for p in read_jsonl(prompts, PromptRecord)}
+    pairs = make_pairs(read_jsonl(labeled, CodeSample), pmap, max_per_question, seed)
+    for name, part in zip(("train", "val", "test"), split_pairs(pairs, seed=seed), strict=True):
+        typer.echo(f"{name}: {write_jsonl(out_dir / f'pairs_{name}.jsonl', part)} pairs")

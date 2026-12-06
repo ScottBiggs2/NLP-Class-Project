@@ -66,7 +66,7 @@ The fast detector runs constantly; the slower fixer runs only on demand.
 
 ## Repo layout / quickstart
 
-Status: scaffolding only. There is no training or model code. The rule baseline, parsing, extraction,
+Status: the data pipeline and a DPO training script now exist but have not been run on a GPU (see the Explorer section below). The rule baseline, parsing, extraction,
 metrics and verifier harness work; dataset loaders, changelog scraping and fixer eval are stubs
 (`NotImplementedError`). The Docker backend is verified (pandas/numpy/scikit-learn, aarch64);
 Apptainer and PyTorch images are untested. Note old versions already emit DeprecationWarnings, so
@@ -202,17 +202,52 @@ uv run outdated-checker make-prompts                           # -> data/interim
 `prepare-questions` keeps questions with >=3 asserts and a detectable entry-point function name. Nudge sentences live in
 `configs/nudges.yaml` (edit them to change which API areas get steered toward).
 
-**2. Generation (GPU) - TODO:** Llama-3.1-8B-Instruct via vLLM over `prompts.jsonl`, temperature ~0.8, 1-2 samples per prompt,
-resumable JSONL output keyed by (prompt_id, sample_idx), plus a Slurm/GCP launch script. Prerequisites: accept the Llama 3.1
-license on Hugging Face and provide an `HF_TOKEN` on the node. Copy results to `data/raw/generations/`.
+**2. Generation (GPU) - written, NEVER RUN:** `outdated-checker generate` runs Llama-3.1-8B-Instruct via vLLM over
+`prompts.jsonl` (temperature 0.8, 2 samples per prompt by default). Output is JSONL keyed by (prompt_id, sample_idx); it appends
+batch by batch and resumes after a killed job (a torn last line is ignored). Needs the `gen` extra, the Llama 3.1 license accepted
+on Hugging Face, and `HF_TOKEN` on the node.
+```
+export HF_TOKEN=...                                   # token with Llama 3.1 access
+LIMIT=50 sbatch -p <partition> scripts/explorer_generate.sbatch   # smoke test first; `sinfo` for partition names
+# or directly on a GPU node: uv run --extra gen outdated-checker generate --limit 50
+```
+Result goes to `data/raw/generations/llama31_8b.jsonl`. The vLLM calls are untested; expect small API fixes on first run.
 
-**3. Verification and labels - partly done:** the sandbox and labeling rules exist (`verifier/`); the `build-dataset` command that
-joins generations with questions, extracts code, dedupes, verifies in parallel and writes `data/processed/{train,val,test}.jsonl`
-is TODO, as is the group-by-question split.
-- Locally/GCP with Docker: `docker build -f docker/Dockerfile.verifier -t verifier:new .`
-- Explorer has no Docker: use Apptainer. `docker/apptainer.def` is **stale** (still the old Python 3.11 + 3 libraries); update it to match
-  `Dockerfile.verifier` (Python 3.13, pandas numpy scipy scikit-learn matplotlib requests torch) and add `--no-net`-style
-  isolation for your cluster. `ApptainerSandbox` in `verifier/runner.py` has never been run.
-- Measured throughput of the Docker sandbox: ~5 runs/s on 8 cores.
+**3. Verification and labels (laptop, Docker):** Explorer has no Docker, so copy the generations JSONL to a machine with Docker.
+```
+docker build -f docker/Dockerfile.verifier -t verifier:new .
+uv run outdated-checker build-dataset    # extract first python block, dedupe, run with the question's asserts, label
+                                         # -> data/processed/labeled.jsonl; prints label counts by (variant, label)
+```
+- Check the printed counts first: if OUTDATED is rare, pair yield will be low (more samples, stronger nudges, or a different generator).
+- Explorer without Docker would need Apptainer: `docker/apptainer.def` is **stale** (Python 3.11 + 3 libraries; update to match
+  `Dockerfile.verifier`), and `ApptainerSandbox` in `verifier/runner.py` has never been run.
+- Docker sandbox throughput: ~5 runs/s on 8 cores.
 
-**Order of the remaining work:** generation script -> `build-dataset` -> hand audit of ~50 labels -> baseline numbers -> CodeBERT.
+**4. Preference pairs:**
+```
+uv run outdated-checker build-pairs      # -> data/processed/pairs_{train,val,test}.jsonl
+```
+For each question, `chosen` = a CURRENT answer and `rejected` = an OUTDATED answer (BROKEN samples never pair; questions with only
+one label are dropped; up to 2 pairs per question). The prompt is the question's *plain* prompt when available. Format is TRL's
+conversational DPO format (`prompt`, `chosen`, `rejected` as message lists, plus ids and the rejected warnings for audits).
+The split is by question, so no question appears in two parts.
+
+**5. LoRA + DPO training (GPU) - written, NEVER RUN:** `src/outdated_checker/train/dpo.py` (TRL `DPOTrainer` + PEFT LoRA r=16 on all
+linear layers, bf16, beta 0.1, lr 5e-6, base model `Qwen/Qwen2.5-Coder-1.5B-Instruct`; with LoRA the frozen base is the reference
+model). Needs the `train` extra.
+```
+EXTRA_ARGS="--max-steps 20" sbatch -p <partition> scripts/explorer_dpo.sbatch     # smoke test first
+```
+Adapter is saved to `outputs/dpo-lora`. The `gen` and `train` extras in `pyproject.toml` are unpinned; pin them after the first working run.
+
+**Why self-generated pairs:** no public dataset has (prompt, current-API answer, deprecated-API answer). Closest are VersiCode
+(supervised), GitChameleon 2.0 (eval; only 55 problems in our libs), EDAPIBench/Wang (mappings, prefix-only) and ReCode (RL,
+not DPO). We use GitChameleon/VersiCode only as held-out evals.
+
+**Status (2026-12-06):** unit tests for pairing, splitting, extraction and resume pass (`uv run pytest`). Not yet exercised:
+the vLLM generator, the DPO trainer, both Slurm scripts, and the dependency installs on Explorer. Pair yield is unknown.
+
+**Order of the remaining work:** generation smoke test on Explorer -> `build-dataset` on a sample and check label counts -> fix yield if
+low -> full generation -> hand audit of ~50 labels -> DPO smoke test -> full DPO -> eval (OUTDATED rate on held-out prompts before/after,
+pass@1 on the asserts for regressions, GitChameleon subset) -> baseline numbers -> CodeBERT. Optional later: Apptainer port of the verifier.

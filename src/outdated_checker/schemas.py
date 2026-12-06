@@ -34,6 +34,9 @@ class CodeSample(BaseModel):
     code: str
     label: Label | None = None  # filled in by the verifier
     outdated_apis: list[str] = Field(default_factory=list)  # gold old_api names, if known
+    question_id: str | None = None  # groups samples answering the same question (for pairing)
+    variant: str | None = None  # "plain" | "nudged" (generation prompt variant)
+    warnings: list[str] = Field(default_factory=list)  # sample-located warnings, for audits
 
 
 class Finding(BaseModel):
@@ -85,3 +88,26 @@ class PromptRecord(BaseModel):
     variant: str  # "plain" | "nudged"
     nudge_id: str | None = None
     messages: list[dict[str, str]]
+
+
+class Generation(BaseModel):
+    """One raw model answer. Key is (prompt_id, sample_idx); the generator resumes on it."""
+
+    prompt_id: str
+    sample_idx: int
+    text: str
+    model: str = ""
+
+
+class PreferencePair(BaseModel):
+    """DPO pair in TRL's conversational format: shared prompt, assistant-turn chosen/rejected.
+
+    chosen = verified CURRENT answer, rejected = OUTDATED answer, same question."""
+
+    question_id: str
+    prompt: list[dict[str, str]]
+    chosen: list[dict[str, str]]
+    rejected: list[dict[str, str]]
+    chosen_id: str
+    rejected_id: str
+    rejected_warnings: list[str] = Field(default_factory=list)

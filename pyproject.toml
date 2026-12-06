@@ -14,6 +14,11 @@ dependencies = [
 [project.scripts]
 outdated-checker = "outdated_checker.cli:app"
 
+[project.optional-dependencies]
+# GPU-node only: `uv sync --extra gen` (generation) or `--extra train` (DPO). Pin after first working run.
+gen = ["vllm"]
+train = ["torch", "transformers", "trl", "peft", "datasets", "accelerate"]
+
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.5"]
 
