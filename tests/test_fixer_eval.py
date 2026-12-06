@@ -92,5 +92,20 @@ def test_perfect_and_noop_fixers():
     assert bad["all"]["api_fixed"] == 0.0
 
 
+def test_fixer_label_recognizes_removed_api_messages():
+    from outdated_checker.fixer.evaluate import fixer_label
+    from outdated_checker.schemas import Label, VerifierResult
+
+    def run(err_type, msg):
+        return VerifierResult(exit_code=1, error_type=err_type, error_message=msg)
+
+    numpy_msg = "`np.alltrue` was removed in the NumPy 2.0 release. Use `np.all` instead."
+    torch_msg = "This function was deprecated since version 1.9 and is now removed."
+    assert fixer_label(run("AttributeError", numpy_msg), "") == Label.OUTDATED
+    assert fixer_label(run("RuntimeError", torch_msg), "") == Label.OUTDATED
+    assert fixer_label(run("AssertionError", ""), "") == Label.BROKEN
+    assert fixer_label(run("KeyError", "'x'"), "") == Label.BROKEN
+
+
 def test_summarize_empty():
     assert summarize([])["all"]["n"] == 0

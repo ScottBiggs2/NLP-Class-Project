@@ -19,6 +19,7 @@ CURRENT on the sandbox image, otherwise the case says nothing about the fixer.
 from __future__ import annotations
 
 import json
+import re
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
@@ -29,11 +30,25 @@ import typer
 
 from ..config import DATA_DIR
 from ..interfaces import Fixer
-from ..schemas import ChangelogEntry, Finding, Label
+from ..schemas import ChangelogEntry, Finding, Label, VerifierResult
 from ..verifier.harness import run_many
 from ..verifier.label import label_run
 from ..verifier.runner import Sandbox
 from .cases import CASES, FixCase, unpack
+
+# Libraries now raise custom errors for removed APIs that verifier/label.py does not recognize:
+#   AttributeError: `np.alltrue` was removed in the NumPy 2.0 release. Use `np.all` instead.
+#   RuntimeError: This function was deprecated since version 1.9 and is now removed. ...
+# Without this, those runs are BROKEN, so the case is skipped and a fix that still uses the
+# removed API would count as api_fixed. (Worth upstreaming into label.py.)
+_REMOVED_MSG = re.compile(r"\b(?:was|were|is now|has been|have been) removed\b", re.I)
+
+
+def fixer_label(result: VerifierResult, code: str) -> Label:
+    label = label_run(result, code=code)
+    if label == Label.BROKEN and _REMOVED_MSG.search(result.error_message or ""):
+        return Label.OUTDATED
+    return label
 
 
 def case_inputs(case: FixCase) -> tuple[str, Finding, list[ChangelogEntry]]:
@@ -75,8 +90,8 @@ def validate(
     out = []
     for i, c in enumerate(cases):
         orig, sol = runs[2 * i], runs[2 * i + 1]
-        lo = label_run(orig, code=items[2 * i][0])
-        ls = label_run(sol, code=c.solution)
+        lo = fixer_label(orig, items[2 * i][0])
+        ls = fixer_label(sol, c.solution)
         detail = ""
         if ls != Label.CURRENT:
             detail = f"solution: {sol.error_type}: {sol.error_message} {sol.warnings[:1]}"
@@ -123,7 +138,7 @@ def evaluate(
     )
     results = []
     for c, fixed, r, s in zip(cases, fixes, runs, secs, strict=True):
-        label = label_run(r, code=fixed)
+        label = fixer_label(r, fixed)
         results.append(
             CaseResult(
                 id=c.id,
