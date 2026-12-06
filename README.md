@@ -213,6 +213,12 @@ LIMIT=50 sbatch -p <partition> scripts/explorer_generate.sbatch   # smoke test f
 ```
 Result goes to `data/raw/generations/llama31_8b.jsonl`. The vLLM calls are untested; expect small API fixes on first run.
 
+**Shortcut for steps 3-4 (recommended):** `scripts/make_pairs.sh [generations.jsonl]` runs both steps locally. It checks that
+uv and Docker are installed and running, that the generations file and `data/interim/{questions,prompts}.jsonl` exist (the prompts
+must be the same files the generator used), builds the `verifier:new` image if missing, then runs `build-dataset` and `build-pairs`.
+Every failure prints what to do next. It warns on 0 pairs (exit code 2) or fewer than 500 pairs. `WORKERS` and `VERIFIER_IMAGE`
+env vars override the defaults. Re-running is safe. It was tested end to end on a 4-sample toy file, not on real Llama output.
+
 **3. Verification and labels (laptop, Docker):** Explorer has no Docker, so copy the generations JSONL to a machine with Docker.
 ```
 docker build -f docker/Dockerfile.verifier -t verifier:new .
@@ -246,7 +252,7 @@ Adapter is saved to `outputs/dpo-lora`. The `gen` and `train` extras in `pyproje
 not DPO). We use GitChameleon/VersiCode only as held-out evals.
 
 **Status (2026-12-06):** unit tests for pairing, splitting, extraction and resume pass (`uv run pytest`). Not yet exercised:
-the vLLM generator, the DPO trainer, both Slurm scripts, and the dependency installs on Explorer. Pair yield is unknown.
+the vLLM generator, the DPO trainer, both Slurm scripts, and the dependency installs on Explorer. Pair yield is unknown. `scripts/make_pairs.sh` has only seen a 4-sample toy input.
 
 **Order of the remaining work:** generation smoke test on Explorer -> `build-dataset` on a sample and check label counts -> fix yield if
 low -> full generation -> hand audit of ~50 labels -> DPO smoke test -> full DPO -> eval (OUTDATED rate on held-out prompts before/after,

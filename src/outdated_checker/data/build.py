@@ -47,7 +47,12 @@ def label_samples(
     timeout: float = 30.0,
 ) -> list[CodeSample]:
     """Dedupe, run each sample with its question's asserts, and attach label + warnings."""
-    samples = exact_dedupe(samples)
+    # Dedupe within a question only: identical code answering two different questions is two
+    # legitimate samples (different asserts), and a global dedupe would drop one from its pairs.
+    by_q: dict[str | None, list[CodeSample]] = defaultdict(list)
+    for s in samples:
+        by_q[s.question_id].append(s)
+    samples = [s for group in by_q.values() for s in exact_dedupe(group)]
     items = [("\n".join(questions[s.question_id].tests), s) for s in samples if s.question_id]
     results = run_many([(s.code, t) for t, s in items], sandbox, workers, timeout)
     out = []

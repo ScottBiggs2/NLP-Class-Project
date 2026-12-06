@@ -80,3 +80,20 @@ def test_resume_skips_done_and_torn_lines(tmp_path):
     assert done_keys(f) == {("q1:plain", 0)}
     todo = pending([P("q1", "plain")], 2, done_keys(f))
     assert [(p.prompt_id, i) for p, i in todo] == [("q1:plain", 1)]
+
+
+def test_dedupe_is_per_question():
+    from outdated_checker.data.build import label_samples
+    from outdated_checker.schemas import Question
+
+    class Fake:
+        def run(self, code, timeout=30.0):
+            from outdated_checker.verifier.runner import RawRun
+
+            return RawRun(0, "", "")
+
+    qs = {q: Question(id=q, source="t", text="t", tests=["assert True"]) for q in ("a", "b")}
+    same = [S("a", 0, None), S("b", 0, None), S("a", 1, None)]  # all code "x = 0"/"x = 1"
+    same[1] = same[1].model_copy(update={"code": same[0].code})
+    out = label_samples(same, qs, Fake())
+    assert sorted(s.id for s in out) == ["a:nudged:0", "a:nudged:1", "b:nudged:0"]
