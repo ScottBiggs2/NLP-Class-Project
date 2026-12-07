@@ -6,7 +6,15 @@ import random
 from collections import defaultdict
 from collections.abc import Iterable
 
-from ..schemas import CodeSample, Generation, Label, PreferencePair, PromptRecord, Question
+from ..schemas import (
+    CodeSample,
+    Generation,
+    Label,
+    PreferencePair,
+    PromptRecord,
+    Question,
+    VerifierResult,
+)
 from ..verifier.harness import run_many
 from ..verifier.label import label_run
 from ..verifier.runner import Sandbox
@@ -39,6 +47,32 @@ def to_samples(
     return out
 
 
+_SANDBOX_DOWN = (
+    "failed to connect to the docker api",
+    "cannot connect to the docker daemon",
+    "error during connect",
+    "docker: command not found",
+)
+
+
+def sandbox_failed(r: VerifierResult) -> bool:
+    """The sandbox itself did not start (e.g. Docker Desktop not running), so the sample never
+    ran. Such runs must not be labeled: they would all silently become BROKEN."""
+    if r.exit_code == 0 or r.timed_out or r.error_type:
+        return False
+    err = r.stderr.lower()
+    return any(s in err for s in _SANDBOX_DOWN)
+
+
+def check_sandbox(sandbox: Sandbox, timeout: float = 60.0) -> None:
+    """Fail fast if the sandbox cannot run a trivial program."""
+    from ..verifier.harness import run_sample
+
+    r = run_sample("print('sandbox-ok')", sandbox, timeout)
+    if r.exit_code != 0 or r.timed_out:
+        raise RuntimeError(f"sandbox is not working (is Docker running?): {r.stderr[-300:]}")
+
+
 def label_samples(
     samples: list[CodeSample],
     questions: dict[str, Question],
@@ -47,6 +81,7 @@ def label_samples(
     timeout: float = 30.0,
 ) -> list[CodeSample]:
     """Dedupe, run each sample with its question's asserts, and attach label + warnings."""
+    check_sandbox(sandbox)
     # Dedupe within a question only: identical code answering two different questions is two
     # legitimate samples (different asserts), and a global dedupe would drop one from its pairs.
     by_q: dict[str | None, list[CodeSample]] = defaultdict(list)
@@ -55,6 +90,12 @@ def label_samples(
     samples = [s for group in by_q.values() for s in exact_dedupe(group)]
     items = [("\n".join(questions[s.question_id].tests), s) for s in samples if s.question_id]
     results = run_many([(s.code, t) for t, s in items], sandbox, workers, timeout)
+    down = sum(sandbox_failed(r) for r in results)
+    if down:
+        raise RuntimeError(
+            f"{down} of {len(results)} runs could not start the sandbox (Docker stopped?); "
+            "nothing was written, fix the sandbox and rerun"
+        )
     out = []
     for (_, s), r in zip(items, results, strict=True):
         out.append(
