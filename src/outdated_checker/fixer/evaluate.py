@@ -190,7 +190,7 @@ def _sandbox(backend: str, image: str) -> Sandbox:
 
 
 def main(
-    model: Annotated[str, typer.Option(help="Ollama model tag")] = "qwen2.5-coder:3b",
+    model: Annotated[str, typer.Option(help="Ollama tag, or hf / hf:<repo>")] = "qwen2.5-coder:3b",
     host: Annotated[str, typer.Option(help="Ollama server URL")] = "http://localhost:11434",
     backend: Annotated[str, typer.Option(help="docker | apptainer")] = "docker",
     image: Annotated[str, typer.Option(help="Docker image tag or .sif path")] = "verifier:new",
@@ -200,7 +200,7 @@ def main(
     out: Annotated[Path | None, typer.Option(help="Results JSONL")] = None,
 ) -> None:
     """Validate the fixer test set, then score a fixer model on the valid cases."""
-    from .llm import LLMFixer, OllamaClient
+    from .llm import LLMFixer, make_client
 
     sandbox = _sandbox(backend, image)
     cases = [c for c in CASES if not only or c.id in only.split(",")]
@@ -215,7 +215,7 @@ def main(
     if validate_only or not cases:
         return
 
-    fixer = LLMFixer(OllamaClient(model=model, host=host))
+    fixer = LLMFixer(make_client(model, host))
     results = evaluate(fixer, cases, sandbox, workers, progress=lambda m: typer.echo(m, err=True))
     for r in results:
         mark = "ok  " if r.clean else "FAIL"
@@ -223,7 +223,8 @@ def main(
     summary = summarize(results)
     typer.echo(json.dumps(summary, indent=2))
 
-    out = out or DATA_DIR / "interim" / "fixer_eval" / f"{model.replace(':', '_')}.jsonl"
+    safe = model.replace(":", "_").replace("/", "_")
+    out = out or DATA_DIR / "interim" / "fixer_eval" / f"{safe}.jsonl"
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w") as f:
         for r in results:

@@ -10,7 +10,8 @@ from __future__ import annotations
 from pathlib import Path
 
 HF_BERT_REPO = "HF_WEIGHTS_LINK_PLACEHOLDER_BERT"  # CodeBERT detector (ONNX folder)
-HF_QWEN_REPO = "HF_WEIGHTS_LINK_PLACEHOLDER_QWEN"  # DPO-tuned Qwen2.5-Coder fixer (LoRA/merged)
+HF_QWEN_REPO = "jfrancoboeta/Llama-distilled-Qwen2.5-Coder-1.5B-DPO-current-api"  # merged DPO model
+# LoRA-only alternative (goes on Qwen/Qwen2.5-Coder-1.5B-Instruct): same name + "-lora"
 
 
 def is_placeholder(repo: str) -> bool:

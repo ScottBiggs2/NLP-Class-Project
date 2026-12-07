@@ -71,7 +71,7 @@ The trained models are hosted on HuggingFace. The repo ids are two placeholder s
 `HF_WEIGHTS_LINK_PLACEHOLDER`):
 
 - `HF_WEIGHTS_LINK_PLACEHOLDER_BERT`: CodeBERT detector (ONNX folder). Used by `OnnxCodeBertDetector` and `CodeBertDetector`, which use a local `outputs/codebert-onnx` / `outputs/codebert` folder first and download from the Hub only if it is missing.
-- `HF_WEIGHTS_LINK_PLACEHOLDER_QWEN`: DPO-tuned Qwen2.5-Coder fixer. Not wired in yet: the fixer still talks to Ollama (`qwen2.5-coder:3b`); switch `fixer/llm.py` to the HF weights after the swap.
+- Qwen fixer: the placeholder is replaced. `HF_QWEN_REPO` is [jfrancoboeta/Llama-distilled-Qwen2.5-Coder-1.5B-DPO-current-api](https://huggingface.co/jfrancoboeta/Llama-distilled-Qwen2.5-Coder-1.5B-DPO-current-api) (merged DPO model; a `-lora` adapter repo also exists). Use it with `--model hf` (or `hf:<any repo>`) in `python -m outdated_checker.fixer` / `.fixer.evaluate`, or as the `model` in the bridge request; needs `uv sync --extra ml`. The default is still Ollama `qwen2.5-coder:3b` (Ollama cannot load the HF weights without a GGUF conversion).
 
 ---
 

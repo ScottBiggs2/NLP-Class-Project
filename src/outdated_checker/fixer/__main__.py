@@ -14,13 +14,13 @@ import typer
 
 from ..baseline.rules import RuleDetector, RuleTable
 from ..config import DEFAULT_RULES
-from .llm import DEFAULT_HOST, DEFAULT_MODEL, LLMFixer, OllamaClient
+from .llm import DEFAULT_HOST, DEFAULT_MODEL, LLMFixer, make_client
 from .retrieve import RuleNoteRetriever
 
 
 def fix_file(
     file: Path,
-    model: Annotated[str, typer.Option(help="Ollama model tag")] = DEFAULT_MODEL,
+    model: Annotated[str, typer.Option(help="Ollama tag, or hf / hf:<repo>")] = DEFAULT_MODEL,
     host: Annotated[str, typer.Option(help="Ollama server URL")] = DEFAULT_HOST,
     rules: Annotated[Path, typer.Option(help="Rule table JSON")] = DEFAULT_RULES,
     out: Annotated[Path | None, typer.Option(help="Write the fixed file here")] = None,
@@ -28,7 +28,7 @@ def fix_file(
     """Fix every outdated call the rule baseline finds in FILE and print a diff."""
     table = RuleTable.load(rules)
     detector, retriever = RuleDetector(table), RuleNoteRetriever(table)
-    fixer = LLMFixer(OllamaClient(model=model, host=host))
+    fixer = LLMFixer(make_client(model, host))
 
     original = code = file.read_text()
     attempted: set[tuple[str, str]] = set()  # (old_api, flagged line text) already tried

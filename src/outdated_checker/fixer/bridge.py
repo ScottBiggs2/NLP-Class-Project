@@ -35,7 +35,7 @@ from typing import Any
 from ..baseline.rules import RuleDetector
 from ..interfaces import Detector, Fixer, Retriever
 from ..schemas import Finding
-from .llm import DEFAULT_HOST, DEFAULT_MODEL, LLMFixer, OllamaClient
+from .llm import DEFAULT_HOST, DEFAULT_MODEL, LLMFixer, make_client
 from .retrieve import RuleNoteRetriever
 
 
@@ -83,7 +83,7 @@ def main() -> None:
         # utf-8-sig: tolerate a BOM (PowerShell adds one when piping into a process).
         request = json.loads(sys.stdin.buffer.read().decode("utf-8-sig"))
         model = request.get("model") or DEFAULT_MODEL
-        client = OllamaClient(model=model, host=request.get("host") or DEFAULT_HOST)
+        client = make_client(model, request.get("host") or DEFAULT_HOST)
         response = handle(request, LLMFixer(client), RuleNoteRetriever(), RuleDetector(), model)
         sys.stdout.write(json.dumps(response))
     except Exception as exc:
