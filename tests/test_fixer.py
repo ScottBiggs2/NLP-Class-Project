@@ -84,3 +84,14 @@ def test_rule_note_retriever():
     assert entries[0].apis == ["pandas.DataFrame.append", "pandas.concat"]
     unknown = FINDING.model_copy(update={"old_api": "not.in.table"})
     assert RuleNoteRetriever().retrieve(unknown) == []
+
+
+def test_make_client_routes_by_prefix(monkeypatch):
+    from outdated_checker.fixer import llm
+
+    seen = []
+    monkeypatch.setattr(llm, "HFChatClient", lambda repo: seen.append(repo) or "hf-client")
+    assert llm.make_client("hf") == "hf-client" and seen == [llm.HF_QWEN_REPO]
+    assert llm.make_client("hf:me/model") == "hf-client" and seen[-1] == "me/model"
+    ollama = llm.make_client("qwen2.5-coder:3b", "http://h:1")
+    assert isinstance(ollama, llm.OllamaClient) and ollama.model == "qwen2.5-coder:3b"

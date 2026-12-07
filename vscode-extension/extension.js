@@ -143,7 +143,7 @@ function activate(context) {
             await check(document);
         } catch (error) {
             output.appendLine(String(error));
-            vscode.window.showErrorMessage(`Qwen fixer: ${error.message}. Ensure Ollama is running and run ollama pull qwen2.5-coder:3b.`);
+            vscode.window.showErrorMessage(`Qwen fixer: ${error.message}. The fixer loads the DPO model from HuggingFace on first use (needs: uv sync --extra ml).`);
         } finally {
             fixing.delete(key);
             previews.delete(preview.toString());

@@ -70,7 +70,12 @@ def test_line_edit_applies_back_to_fixed():
 def test_bridge_reports_errors_on_stderr():
     # Port 9 is unused: the bridge must fail cleanly (exit 1, message on stderr, stdout empty).
     finding = RuleDetector().predict(CODE)[0].model_dump()
-    req = {"code": CODE, "finding": finding, "host": "http://127.0.0.1:9"}
+    req = {
+        "code": CODE,
+        "finding": finding,
+        "model": "qwen2.5-coder:3b",  # pin Ollama: the default now loads the real HF model
+        "host": "http://127.0.0.1:9",
+    }
     proc = subprocess.run(
         [sys.executable, "-m", "outdated_checker.fixer.bridge"],
         input=json.dumps(req),
