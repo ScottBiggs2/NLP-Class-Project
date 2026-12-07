@@ -24,6 +24,7 @@ from tokenizers import Tokenizer
 from ..baseline.rules import RuleTable
 from ..config import PROJECT_ROOT
 from ..schemas import ApiMapping, Finding
+from ..weights import HF_BERT_REPO, resolve_weights
 from .candidates import Candidate, context_window, deprecated_names, find_candidates
 from .dataset import WANG_RULES
 
@@ -67,10 +68,12 @@ class OnnxCodeBertDetector:
         threshold: float | None = None,
         threads: int | None = None,
     ):
-        model_dir = Path(model_dir)
-        model_file = model_dir / ("model.int8.onnx" if quantized else "model.onnx")
-        if not model_file.exists():
-            raise FileNotFoundError(f"{model_file} not found; run onnx_export.py first")
+        model_name = "model.int8.onnx" if quantized else "model.onnx"
+        # local folder if built by onnx_export.py, else the published HF weights
+        model_dir = resolve_weights(
+            model_dir, HF_BERT_REPO, model_name, hint="Or build it locally with onnx_export.py."
+        )
+        model_file = model_dir / model_name
         settings = json.loads((model_dir / "detector.json").read_text(encoding="utf-8"))
         self.threshold = settings["threshold"] if threshold is None else threshold
         self.tokenizer = load_fast_tokenizer(model_dir)

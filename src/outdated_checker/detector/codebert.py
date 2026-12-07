@@ -10,6 +10,7 @@ from transformers import AutoModelForSequenceClassification
 from ..baseline.rules import RuleTable
 from ..config import PROJECT_ROOT
 from ..schemas import ApiMapping, Finding
+from ..weights import HF_BERT_REPO, resolve_weights
 from .candidates import Candidate, context_window, deprecated_names, find_candidates
 from .dataset import WANG_RULES
 from .modeling import load_tokenizer, predict_proba
@@ -26,9 +27,7 @@ class CodeBertDetector:
         table: RuleTable | None = None,
         threshold: float | None = None,
     ):
-        model_dir = Path(model_dir)
-        if not (model_dir / "config.json").exists():
-            raise FileNotFoundError(f"no trained model in {model_dir}, download it first")
+        model_dir = resolve_weights(model_dir, HF_BERT_REPO, "config.json")
         settings = json.loads((model_dir / "detector.json").read_text(encoding="utf-8"))
         self.threshold = settings["threshold"] if threshold is None else threshold
         self.tokenizer = load_tokenizer(str(model_dir))

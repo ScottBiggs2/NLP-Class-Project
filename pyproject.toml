@@ -48,3 +48,7 @@ src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
+
+[tool.uv]
+# vllm pins an exact torch that is older than the ml extra's floor; they are never installed together.
+conflicts = [[{ extra = "gen" }, { extra = "ml" }]]
