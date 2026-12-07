@@ -20,8 +20,13 @@ REMOVED_MODULES = frozenset(
 # `'list' object has no attribute 'x'` is almost always a model bug, not API evolution.
 _BUILTIN_TYPES = frozenset(
     """list dict str int float bool tuple set frozenset bytes bytearray NoneType complex range
-    function generator type object method""".split()
+    function generator type object method coroutine async_generator
+    builtin_function_or_method""".split()
 )
+# Libraries raise custom errors for removed APIs that the patterns below would miss, e.g.
+#   AttributeError: `np.alltrue` was removed in the NumPy 2.0 release. Use `np.all` instead.
+#   RuntimeError: This function was deprecated since version 1.9 and is now removed. ...
+_REMOVED_MSG = re.compile(r"\b(?:was|were|is now|has been|have been) removed\b", re.I)
 
 _NO_MODULE = re.compile(r"No module named '([\w.]+)'")
 _MODULE_ATTR = re.compile(r"module '[\w.]+' has no attribute '\w+'")
@@ -40,6 +45,10 @@ def _defined_in(name: str, code: str | None) -> bool:
 
 def _api_failure(r: VerifierResult, code: str | None) -> bool:
     msg = r.error_message or ""
+    if r.error_type in ("AttributeError", "RuntimeError", "ImportError", "TypeError") and (
+        _REMOVED_MSG.search(msg)
+    ):
+        return True
     if r.error_type == "ImportError":
         return "cannot import name" in msg
     if r.error_type == "ModuleNotFoundError":

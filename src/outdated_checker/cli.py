@@ -118,8 +118,17 @@ def generate(
     samples: int = 2,
     temperature: float = 0.8,
     limit: Annotated[int, typer.Option(help="Only the first N prompts (smoke test); 0 = all")] = 0,
+    dtype: Annotated[str, typer.Option(help="'auto' for quantized (AWQ/GPTQ) models")] = "bfloat16",
+    max_model_len: Annotated[
+        int | None, typer.Option(help="Cap context length to save GPU memory, e.g. 4096")
+    ] = None,
+    gpu_memory_utilization: float = 0.9,
 ) -> None:
-    """Sample answers with vLLM (GPU node). Resumes from `out` if it already exists."""
+    """Sample answers with vLLM (GPU node). Resumes from `out` if it already exists.
+
+    Laptop GPU example (24 GB):
+      --model hugging-quants/Meta-Llama-3.1-8B-Instruct-AWQ-INT4 --dtype auto --max-model-len 4096
+    """
     from .data.generate import generate as run_generate
     from .io import read_jsonl
     from .schemas import PromptRecord
@@ -127,7 +136,16 @@ def generate(
     ps = list(read_jsonl(prompts, PromptRecord))
     if limit:
         ps = ps[:limit]
-    n = run_generate(ps, out, model=model, samples=samples, temperature=temperature)
+    n = run_generate(
+        ps,
+        out,
+        model=model,
+        samples=samples,
+        temperature=temperature,
+        dtype=dtype,
+        max_model_len=max_model_len,
+        gpu_memory_utilization=gpu_memory_utilization,
+    )
     typer.echo(f"wrote {n} new generations to {out}")
 
 
