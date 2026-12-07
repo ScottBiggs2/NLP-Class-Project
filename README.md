@@ -88,7 +88,7 @@ Write-up draft: `docs/report.tex`, a local file for pasting into Overleaf (`*.te
 |---|---|---|
 | Rule baseline, parsing, verifier sandbox, data pipeline | Scott | Done, tested (`uv run pytest`) |
 | CodeBERT detector (`src/outdated_checker/detector/`), ONNX runtime | Muhammed, Juan | Done; weights on HuggingFace and downloaded automatically. Held-out macro-F1 0.999 (by function) / 0.996 (by API) on an easy split; not yet compared with the baseline, and noisy on realistic code (see below) |
-| DPO data + training + held-out eval (`scripts/harvest/`, `scripts/dpo_eval/`) | Juan | Done; model public on HuggingFace (PR #2 holds the scripts) |
+| DPO data + training + held-out eval (`scripts/harvest/`, `scripts/dpo_eval/`) | Juan | Done; model public on HuggingFace (scripts are in the still-open PR #2) |
 | Qwen fixer (`src/outdated_checker/fixer/`) | Juan | Done; default model is our DPO 1.5B |
 | VS Code extension (`vscode-extension/`) | Zikai | Done; defaults to the ONNX CodeBERT detector (auto-download), rule baseline selectable |
 
@@ -120,12 +120,16 @@ so preference training adds little here. The DPO gain is for writing code from s
 **ONNX detector speed** (Juan): per file 59 -> 33 ms (1.8x), startup 7.8 -> 1.2 s (6.5x), 0 decisions changed in fp32. int8 is ~4x faster
 but changed 4 of 29 decisions on the trained model, so fp32 is the default. The 29 inputs are the hand-written hard cases plus the fixture.
 
+**Merge status (2026-12-07).** `main` has the integrated work (PRs #1, #3, #4: collaborator branches, DPO fixer as default, CodeBERT auto-download). Still open:
+- PR #2 (Juan): DPO training and eval scripts (`scripts/dpo_eval/`) are not on `main` yet.
+- Muhammed's newer commit `9d88f30` on `codebert-detector` is not merged. Per its message, the candidate finder now also considers unimported bare names (e.g. `GMM()`; builtins and assignments are skipped) and the evaluation reuses runs for "rules + CodeBERT"; he reports no-imports macro-F1 going from 0.973 to 0.996. We have not rerun that, so it is not in the write-up.
+
 **Detector quality caveat.** The very high held-out F1 is on an easy task (functions cut just before the old or the new API). In a quick
 manual check of four snippets the ONNX detector (threshold 0.3) flagged `self.df.append(row)` (score 0.45) but also gave a false alarm on a
 plain `items.append(3)` in a file that imports pandas (0.40), and missed `np.zeros(3, dtype=np.float)`. Four snippets are not an
 evaluation; the rule baseline is the safer default for a demo.
 
-**Not done / open:** CodeBERT vs rule-baseline comparison on realistic code; hand audit of ~50 verifier labels; GitChameleon
+**Not done / open:** merge PR #2 and Muhammed's `codebert-detector` commit; CodeBERT vs rule-baseline comparison on realistic code (his `evaluate.py` produces one); hand audit of ~50 verifier labels; GitChameleon
 held-out eval; RLVR stretch goal; GGUF export of the DPO model for Ollama.
 
 ## Running the VS Code extension
