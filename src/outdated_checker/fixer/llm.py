@@ -11,7 +11,8 @@ from ..schemas import ChangelogEntry, Finding
 from ..weights import HF_QWEN_REPO, is_placeholder
 from .prompt import build_messages, parse_fixed_code
 
-DEFAULT_MODEL = "qwen2.5-coder:3b"  # Ollama tag for Qwen2.5-Coder-3B-Instruct (4-bit)
+DEFAULT_MODEL = "hf"  # our published DPO model (weights.HF_QWEN_REPO), run with transformers
+OLLAMA_3B = "qwen2.5-coder:3b"  # alternative: stock Qwen2.5-Coder-3B-Instruct (4-bit) via Ollama
 DEFAULT_HOST = "http://localhost:11434"
 
 
