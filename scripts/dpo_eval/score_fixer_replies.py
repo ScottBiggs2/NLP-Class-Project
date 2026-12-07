@@ -15,15 +15,23 @@ sandbox = DockerSandbox("verifier:new")
 valid = {v.id for v in validate(CASES, sandbox, 8) if v.valid}
 cases = [c for c in CASES if c.id in valid]
 results = {}
+
+
+class Replay:
+    """ChatClient that returns the stored reply for each prompt."""
+
+    def __init__(self, by_msgs: dict[str, str]):
+        self.by_msgs = by_msgs
+
+    def chat(self, messages):
+        return self.by_msgs[json.dumps(messages)]
+
+
 for name in sys.argv[1:]:
     replies = json.load(open(f"data/interim/fixer_replies_{name}.json"))
     by_msgs = {json.dumps(build_messages(*case_inputs(c))): replies[c.id]["reply"] for c in cases}
 
-    class Replay:
-        def chat(self, messages):
-            return by_msgs[json.dumps(messages)]
-
-    res = evaluate(LLMFixer(Replay()), cases, sandbox, 8)
+    res = evaluate(LLMFixer(Replay(by_msgs)), cases, sandbox, 8)
     results[name] = {r.id: r.clean for r in res}
     s = summarize(res)
     print(
