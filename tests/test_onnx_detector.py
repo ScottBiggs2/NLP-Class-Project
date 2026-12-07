@@ -32,7 +32,11 @@ def test_softmax_positive_class():
     assert p[3] == pytest.approx(1 / (1 + np.exp(-1)))
 
 
-def test_missing_model_dir_raises(tmp_path):
+def test_missing_model_dir_raises(tmp_path, monkeypatch):
+    # a placeholder repo id means "nothing published": no network, a clear error
+    monkeypatch.setattr(
+        "outdated_checker.detector.onnx_detector.HF_BERT_REPO", "HF_WEIGHTS_LINK_PLACEHOLDER_BERT"
+    )
     with pytest.raises(FileNotFoundError, match="onnx_export"):
         OnnxCodeBertDetector(tmp_path)
 
