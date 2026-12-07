@@ -5,7 +5,9 @@
 
 Writes to --out:
     model.onnx        fp32 graph (same numbers as PyTorch, ~500 MB)
-    model.int8.onnx   dynamically quantized weights (~4x smaller, faster on CPU)
+    model.int8.onnx   dynamically quantized weights (~4x smaller, faster on CPU). Not the default:
+                      on the trained model it moved probabilities by up to 0.83 and flipped
+                      4 of 29 decisions on the benchmark files.
     tokenizer.json    fast tokenizer, loaded with the `tokenizers` library (no transformers)
     detector.json     copied from --model-dir (decision threshold)
 

@@ -4,7 +4,7 @@ Needs only `onnxruntime` + `tokenizers` at run time (no torch or transformers im
 what makes startup fast. Build the model folder with onnx_export.py first.
 
     from outdated_checker.detector.onnx_detector import OnnxCodeBertDetector
-    detector = OnnxCodeBertDetector("outputs/codebert-onnx")          # int8 by default
+    detector = OnnxCodeBertDetector("outputs/codebert-onnx")          # fp32 by default
     findings = detector.predict(code)
 
 For the VS Code extension's `outdatedChecker.detectorFactory` setting:
@@ -62,7 +62,7 @@ class OnnxCodeBertDetector:
     def __init__(
         self,
         model_dir: Path | str = DEFAULT_ONNX_DIR,
-        quantized: bool = True,
+        quantized: bool = False,  # int8 flipped 4/29 decisions on the trained model
         table: RuleTable | None = None,
         threshold: float | None = None,
         threads: int | None = None,
