@@ -71,7 +71,11 @@ class OnnxCodeBertDetector:
         model_name = "model.int8.onnx" if quantized else "model.onnx"
         # local folder if built by onnx_export.py, else the published HF weights
         model_dir = resolve_weights(
-            model_dir, HF_BERT_REPO, model_name, hint="Or build it locally with onnx_export.py."
+            model_dir,
+            HF_BERT_REPO,
+            model_name,
+            hint="Or build it locally with onnx_export.py.",
+            allow_patterns=[model_name, "detector.json", "tokenizer*.json"],
         )
         model_file = model_dir / model_name
         settings = json.loads((model_dir / "detector.json").read_text(encoding="utf-8"))

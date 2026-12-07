@@ -27,7 +27,12 @@ class CodeBertDetector:
         table: RuleTable | None = None,
         threshold: float | None = None,
     ):
-        model_dir = resolve_weights(model_dir, HF_BERT_REPO, "config.json")
+        model_dir = resolve_weights(
+            model_dir,
+            HF_BERT_REPO,
+            "config.json",
+            allow_patterns=["config.json", "model.safetensors", "detector.json", "tokenizer*"],
+        )
         settings = json.loads((model_dir / "detector.json").read_text(encoding="utf-8"))
         self.threshold = settings["threshold"] if threshold is None else threshold
         self.tokenizer = load_tokenizer(str(model_dir))

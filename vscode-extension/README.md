@@ -5,14 +5,12 @@ CS 6120 project extension. Detects outdated Python APIs on open/save, displays d
 ## Setup
 
 1. Merge the `codebert-onnx` and `qwen-fixer` backend branches into the same repository (coordinate with teammates). Keep this `vscode-extension` directory at the repository root. Do not replace teammates' backend files with this package.
-2. From the root, install dependencies and export the trained model if not already exported:
+2. From the root, install dependencies. The CodeBERT ONNX detector downloads itself on first use from `ScottBiggs2/codebert-outdated-api-detector` (about 500 MB, no login) into `outputs/codebert-onnx`; no manual export is needed:
    ```sh
-   uv sync --extra ml --extra onnx
-   uv run --extra ml --extra onnx python -m outdated_checker.detector.onnx_export
-   uv run --extra ml --extra onnx python -m outdated_checker.detector.onnx_bench
+   uv sync --extra onnx --extra ml
    ```
-   The detector expects `outputs/codebert-onnx/model.int8.onnx`, `tokenizer.json`, and `detector.json`. For runtime only, use `uv sync --extra onnx` if the resolved environment includes numpy and tokenizers; otherwise install the missing runtime dependencies or keep the ML extra installed. The ONNX detector does not import torch. Check the trained model is available before exporting. Run `uv lock` if dependencies change during merging.
-3. Install Ollama, start its service and run `ollama pull qwen2.5-coder:3b` once.
+   To build the folder yourself instead, run `uv run --extra ml --extra onnx python -m outdated_checker.detector.onnx_export` (needs a trained model in `outputs/codebert`).
+3. The fixer now defaults to our DPO-tuned Qwen2.5-Coder-1.5B from HuggingFace (needs `--extra ml`; about 3 GB on first use). Ollama is optional: only needed if you pass `qwen2.5-coder:3b` as the model.
 4. Open `vscode-extension` in VS Code and press F5. Trust the project when prompted. Open a Python file in the development host and save it. Use Problems or Ctrl+. (Cmd+. on macOS), then choose **Fix with Qwen**.
 5. Review the diff and notes, then select Apply Fix or Cancel. Changes remain unsaved until you save the document. If the source changes while Qwen runs, the proposed fix is discarded.
 

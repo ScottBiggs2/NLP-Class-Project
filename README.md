@@ -64,24 +64,96 @@ The fast detector runs constantly; the slower fixer runs only on demand.
 ```
 ---
 
-## Model weights (placeholders until published)
+## Model weights (downloaded automatically from HuggingFace)
 
-The trained models are hosted on HuggingFace. The repo ids are two placeholder strings in
-`src/outdated_checker/weights.py`; once the weights are published, replace them (grep
-`HF_WEIGHTS_LINK_PLACEHOLDER`):
+Both trained models are public on HuggingFace. The repo ids live in `src/outdated_checker/weights.py`. Each loader uses a local
+folder if one exists and otherwise downloads just the files it needs on first use (no login), so a fresh clone needs no manual setup:
 
-- `HF_WEIGHTS_LINK_PLACEHOLDER_BERT`: CodeBERT detector (ONNX folder). Used by `OnnxCodeBertDetector` and `CodeBertDetector`, which use a local `outputs/codebert-onnx` / `outputs/codebert` folder first and download from the Hub only if it is missing.
-- Qwen fixer: the placeholder is replaced. `HF_QWEN_REPO` is [jfrancoboeta/Llama-distilled-Qwen2.5-Coder-1.5B-DPO-current-api](https://huggingface.co/jfrancoboeta/Llama-distilled-Qwen2.5-Coder-1.5B-DPO-current-api) (merged DPO model; a `-lora` adapter repo also exists). Use it with `--model hf` (or `hf:<any repo>`) in `python -m outdated_checker.fixer` / `.fixer.evaluate`, or as the `model` in the bridge request; needs `uv sync --extra ml`. This is now the default fixer model; stock Ollama `qwen2.5-coder:3b` remains available with `--model qwen2.5-coder:3b` (Ollama cannot load the HF weights without a GGUF conversion).
+| Model | Repo | Used by | Local folder checked first |
+|---|---|---|---|
+| CodeBERT detector (fp32 ONNX + torch weights, threshold in `detector.json`) | [ScottBiggs2/codebert-outdated-api-detector](https://huggingface.co/ScottBiggs2/codebert-outdated-api-detector) | `OnnxCodeBertDetector` (`model.onnx`, ~500 MB), `CodeBertDetector` (`model.safetensors`) | `outputs/codebert-onnx`, `outputs/codebert` |
+| DPO-tuned Qwen2.5-Coder-1.5B fixer (merged) | [jfrancoboeta/Llama-distilled-Qwen2.5-Coder-1.5B-DPO-current-api](https://huggingface.co/jfrancoboeta/Llama-distilled-Qwen2.5-Coder-1.5B-DPO-current-api) (a `-lora` adapter repo also exists) | the fixer (`--model hf`, the default; or `hf:<any repo>`), needs `uv sync --extra ml` | HF cache |
+
+The CodeBERT model was trained by Muhammed (macro-F1 0.999 on the by-function test split). Stock Ollama `qwen2.5-coder:3b` remains
+available with `--model qwen2.5-coder:3b` (Ollama cannot load the HF weights without a GGUF conversion). If an id in `weights.py` is ever set to a
+`HF_WEIGHTS_LINK_PLACEHOLDER...` string, loading fails with a clear message instead of a network error. Tests never touch the network.
+
+---
+
+## Project status and results (2026-12-07)
+
+Write-up draft: `docs/report.tex`, a local file for pasting into Overleaf (`*.tex` is git-ignored, so it is not in the repo). Items marked TODO in it have no number yet.
+
+| Piece | Owner | State |
+|---|---|---|
+| Rule baseline, parsing, verifier sandbox, data pipeline | Scott | Done, tested (`uv run pytest`) |
+| CodeBERT detector (`src/outdated_checker/detector/`), ONNX runtime | Muhammed, Juan | Done; weights on HuggingFace and downloaded automatically. Held-out macro-F1 0.999 (by function) / 0.996 (by API) on an easy split; not yet compared with the baseline, and noisy on realistic code (see below) |
+| DPO data + training + held-out eval (`scripts/harvest/`, `scripts/dpo_eval/`) | Juan | Done; model public on HuggingFace (PR #2 holds the scripts) |
+| Qwen fixer (`src/outdated_checker/fixer/`) | Juan | Done; default model is our DPO 1.5B |
+| VS Code extension (`vscode-extension/`) | Zikai | Done; defaults to the ONNX CodeBERT detector (auto-download), rule baseline selectable |
+
+**Data and DPO.** AceCode-87K questions -> Llama-3.1-8B (4-bit AWQ, vLLM; 3,000 questions, plain prompt x2 + 11 nudges that produced
+outdated code) -> 39k answers run in the sandbox with the question's asserts -> labeled CURRENT / OUTDATED / BROKEN -> made-up APIs
+relabeled BROKEN (`filter_made_up.py`) -> **779 preference pairs** (625 train / 90 val / 64 test, split by question; `datetime.utcnow`
+capped at 25% per split). Qwen2.5-Coder-1.5B-Instruct + LoRA (r=16) + DPO (beta 0.1, lr 5e-5, 2 epochs, 865 s on one RTX 5090 laptop GPU).
+Val reward accuracy 0.54 -> 0.97, val loss 0.69 -> 0.12.
+
+| Held-out generation (56 unseen questions, plain + 11 nudges, 2 samples) | base | DPO |
+|---|---|---|
+| OUTDATED (real removed APIs) | 93 (7.2%) | **0** |
+| CURRENT (passes tests, no warnings) | 476 | 635 |
+| BROKEN | 775 | 709 |
+
+Caveat: the test questions use the same API families and nudges as training, so this is not evidence of generalization to new deprecations.
+
+**Fixer eval** (35 valid cases of Juan's 46 hand-written cases; each fix is run in the sandbox; "clean" = removed API gone and the test passes):
+
+| Fixer | clean | easy (28) | hard (7) | s / fix |
+|---|---|---|---|---|
+| Qwen2.5-Coder-3B, Ollama 4-bit (Juan, RTX 5090) | 88.6% | 96.4% | 57.1% | 2.6 |
+| Qwen2.5-Coder-1.5B base (Mac, MPS fp32) | 80.0% | 92.9% | 28.6% | 9.3 |
+| 1.5B + DPO (Mac, MPS fp32) | 80.0% | 92.9% | 28.6% | 8.7 |
+
+The 1.5B base and DPO models fail the same 7 cases and give near-identical output: the fixer prompt already names the replacement API,
+so preference training adds little here. The DPO gain is for writing code from scratch. Timings differ by hardware.
+
+**ONNX detector speed** (Juan): per file 59 -> 33 ms (1.8x), startup 7.8 -> 1.2 s (6.5x), 0 decisions changed in fp32. int8 is ~4x faster
+but changed 4 of 29 decisions on the trained model, so fp32 is the default. The 29 inputs are the hand-written hard cases plus the fixture.
+
+**Detector quality caveat.** The very high held-out F1 is on an easy task (functions cut just before the old or the new API). In a quick
+manual check of four snippets the ONNX detector (threshold 0.3) flagged `self.df.append(row)` (score 0.45) but also gave a false alarm on a
+plain `items.append(3)` in a file that imports pandas (0.40), and missed `np.zeros(3, dtype=np.float)`. Four snippets are not an
+evaluation; the rule baseline is the safer default for a demo.
+
+**Not done / open:** CodeBERT vs rule-baseline comparison on realistic code; hand audit of ~50 verifier labels; GitChameleon
+held-out eval; RLVR stretch goal; GGUF export of the DPO model for Ollama.
+
+## Running the VS Code extension
+
+You do not install it; you run it in an Extension Development Host window.
+
+1. `uv sync --extra ml` in the repo root (the fixer needs torch/transformers). Python must be one that has the project installed. On
+   macOS with the iCloud workaround above that is `~/.venvs/outdated-checker/bin/python`.
+2. `code --extensionDevelopmentPath="$PWD/vscode-extension"` (or open `vscode-extension/` in VS Code and use Run -> Start Debugging / F5).
+   A second window titled `[Extension Development Host]` opens. Use that window for everything below.
+3. Settings (Cmd+,): `outdatedChecker.detectorFactory` = empty string (rule baseline). Leave it at its default to use the CodeBERT ONNX detector instead: its weights download automatically (~500 MB, first save only; needs `uv sync --extra onnx`), and
+   `outdatedChecker.pythonPath` = the Python from step 1.
+4. Open a **saved `.py` file** (an untitled or extension-less file is Plain Text and is silently ignored) and trust the workspace if
+   asked (the extension does not support untrusted workspaces; check and fix return silently when untrusted).
+   Try `df = df.append({"a": 2}, ignore_index=True)` after `import pandas as pd`; save. A squiggle appears; Cmd+. -> **Fix with Qwen** -> review the diff -> Apply.
+5. First fix downloads the DPO model (~3 GB) and loads it in fp32 (~6 GB RAM on MPS/CPU); each fix is a fresh process, so it reloads the
+   model. Errors go to View -> Output -> "Outdated Checker". To use Ollama instead, pass `"model": "qwen2.5-coder:3b"` (bridge) or
+   `--model qwen2.5-coder:3b` (CLI).
 
 ---
 
 ## Repo layout / quickstart
 
-Status: the data pipeline and a DPO training script now exist but have not been run on a GPU (see the Explorer section below). The rule baseline, parsing, extraction,
-metrics and verifier harness work; dataset loaders, changelog scraping and fixer eval are stubs
-(`NotImplementedError`). The Docker backend is verified (pandas/numpy/scikit-learn, aarch64);
-Apptainer and PyTorch images are untested. Note old versions already emit DeprecationWarnings, so
-`verifier:old` labels the fixture `outdated` too; the label is not "warning-free on old".
+Status (2026-12-07): the full pipeline has been run end to end by the team (see "Project status and results" above).
+The rule baseline, parsing, extraction, metrics, verifier harness, data pipeline, DPO training, CodeBERT detector (weights on HuggingFace), Qwen fixer and VS Code extension all exist. Dataset loaders for third-party benchmarks and changelog scraping remain stubs
+(`NotImplementedError`). The Docker backend is verified (pandas/numpy/scikit-learn, aarch64); Apptainer and PyTorch images are untested.
+Note old versions already emit DeprecationWarnings, so `verifier:old` labels the fixture `outdated` too; the label is not "warning-free on old".
+Parts of the Explorer section below were written before the runs and still say "never run"; the facts are in the results section.
 
 **macOS note (iCloud Desktop):** if the repo lives under `~/Desktop`/`~/Documents`, macOS marks
 files in `.venv` as hidden, and Python 3.12.4+ then ignores the editable-install `.pth`
