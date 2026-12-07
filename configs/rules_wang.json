@@ -1,0 +1,389 @@
+[
+  {
+    "old_api": "numpy.alltrue",
+    "new_api": "numpy.all",
+    "library": "numpy",
+    "note": "alltrue is deprecated or removed in recent numpy versions.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "numpy.cumproduct",
+    "new_api": "numpy.cumprod",
+    "library": "numpy",
+    "note": "cumproduct is deprecated or removed in recent numpy versions.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "numpy.float",
+    "new_api": "float",
+    "library": "numpy",
+    "note": "Alias removed in NumPy 1.24; use builtin float or numpy.float64.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "numpy.int",
+    "new_api": "int",
+    "library": "numpy",
+    "note": "Alias removed in NumPy 1.24; use builtin int or numpy.int64.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "numpy.product",
+    "new_api": "numpy.prod",
+    "library": "numpy",
+    "note": "product is deprecated or removed in recent numpy versions.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "pandas.DataFrame.append",
+    "new_api": "pandas.concat",
+    "library": "pandas",
+    "note": "DataFrame.append removed in pandas 2.0; use pd.concat([df, other]).",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "pandas.DataFrame.applymap",
+    "new_api": "pandas.DataFrame.map",
+    "library": "pandas",
+    "note": "applymap is deprecated or removed in recent pandas versions.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "pandas.DataFrame.first",
+    "new_api": "pandas.DataFrame.loc",
+    "library": "pandas",
+    "note": "first is deprecated or removed in recent pandas versions.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "pandas.DataFrame.iteritems",
+    "new_api": "pandas.DataFrame.items",
+    "library": "pandas",
+    "note": "iteritems is deprecated or removed in recent pandas versions.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "pandas.DataFrame.last",
+    "new_api": "pandas.DataFrame.loc",
+    "library": "pandas",
+    "note": "last is deprecated or removed in recent pandas versions.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "pandas.DataFrame.pad",
+    "new_api": "pandas.DataFrame.ffill",
+    "library": "pandas",
+    "note": "pad is deprecated or removed in recent pandas versions.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "pandas.DataFrame.select",
+    "new_api": "pandas.DataFrame.loc",
+    "library": "pandas",
+    "note": "select is deprecated or removed in recent pandas versions.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "pandas.DataFrame.swapaxes",
+    "new_api": "pandas.DataFrame.transpose",
+    "library": "pandas",
+    "note": "swapaxes is deprecated or removed in recent pandas versions.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "pandas.Series.iteritems",
+    "new_api": "pandas.Series.items",
+    "library": "pandas",
+    "note": "iteritems is deprecated or removed in recent pandas versions.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "pandas.Series.pad",
+    "new_api": "pandas.Series.ffill",
+    "library": "pandas",
+    "note": "pad is deprecated or removed in recent pandas versions.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "pandas.io.formats.style.Styler.render",
+    "new_api": "pandas.io.formats.style.Styler.to_html",
+    "library": "pandas",
+    "note": "render is deprecated or removed in recent pandas versions.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "pandas.read_csv.error_bad_lines",
+    "new_api": "pandas.read_csv.on_bad_lines",
+    "library": "pandas",
+    "note": "Keyword removed in pandas 2.0.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "sklearn.datasets.fetch_mldata",
+    "new_api": "sklearn.datasets.fetch_openml",
+    "library": "scikit-learn",
+    "note": "fetch_mldata is deprecated or removed in recent scikit-learn versions.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "sklearn.datasets.load_boston",
+    "new_api": "sklearn.datasets.fetch_california_housing",
+    "library": "scikit-learn",
+    "note": "load_boston removed in scikit-learn 1.2.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "sklearn.metrics.jaccard_similarity_score",
+    "new_api": "sklearn.metrics.jaccard_score",
+    "library": "scikit-learn",
+    "note": "jaccard_similarity_score is deprecated or removed in recent scikit-learn versions.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "sklearn.mixture.GMM",
+    "new_api": "sklearn.mixture.GaussianMixture",
+    "library": "scikit-learn",
+    "note": "GMM is deprecated or removed in recent scikit-learn versions.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "sklearn.preprocessing.Imputer",
+    "new_api": "sklearn.impute.SimpleImputer",
+    "library": "scikit-learn",
+    "note": "Imputer is deprecated or removed in recent scikit-learn versions.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "torch.btriunpack",
+    "new_api": "torch.lu_unpack",
+    "library": "torch",
+    "note": "btriunpack is deprecated or removed in recent torch versions.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "torch.chain_matmul",
+    "new_api": "torch.linalg.multi_dot",
+    "library": "torch",
+    "note": "chain_matmul is deprecated or removed in recent torch versions.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "torch.cholesky",
+    "new_api": "torch.linalg.cholesky",
+    "library": "torch",
+    "note": "cholesky is deprecated or removed in recent torch versions.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "torch.eig",
+    "new_api": "torch.linalg.eig",
+    "library": "torch",
+    "note": "eig is deprecated or removed in recent torch versions.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "torch.lstsq",
+    "new_api": "torch.linalg.lstsq",
+    "library": "torch",
+    "note": "lstsq is deprecated or removed in recent torch versions.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "torch.lu",
+    "new_api": "torch.linalg.lu_factor",
+    "library": "torch",
+    "note": "lu is deprecated or removed in recent torch versions.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "torch.lu_solve",
+    "new_api": "torch.linalg.lu_solve",
+    "library": "torch",
+    "note": "lu_solve is deprecated or removed in recent torch versions.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "torch.matrix_rank",
+    "new_api": "torch.linalg.matrix_rank",
+    "library": "torch",
+    "note": "matrix_rank is deprecated or removed in recent torch versions.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "torch.nn.functional.upsample",
+    "new_api": "torch.nn.functional.interpolate",
+    "library": "torch",
+    "note": "upsample is deprecated or removed in recent torch versions.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "torch.nn.functional.upsample_bilinear",
+    "new_api": "torch.nn.functional.interpolate",
+    "library": "torch",
+    "note": "upsample_bilinear is deprecated or removed in recent torch versions.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "torch.nn.functional.upsample_nearest",
+    "new_api": "torch.nn.functional.interpolate",
+    "library": "torch",
+    "note": "upsample_nearest is deprecated or removed in recent torch versions.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "torch.nn.modules.module.register_module_backward_hook",
+    "new_api": "torch.nn.modules.module.register_module_full_backward_hook",
+    "library": "torch",
+    "note": "register_module_backward_hook is deprecated or removed in recent torch versions.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "torch.nn.utils.stateless.functional_call",
+    "new_api": "torch.func.functional_call",
+    "library": "torch",
+    "note": "functional_call is deprecated or removed in recent torch versions.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "torch.nn.utils.weight_norm",
+    "new_api": "torch.nn.utils.parametrizations.weight_norm",
+    "library": "torch",
+    "note": "weight_norm is deprecated or removed in recent torch versions.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "torch.norm",
+    "new_api": "torch.linalg.norm",
+    "library": "torch",
+    "note": "norm is deprecated or removed in recent torch versions.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "torch.qr",
+    "new_api": "torch.linalg.qr",
+    "library": "torch",
+    "note": "qr is deprecated or removed in recent torch versions.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "torch.solve",
+    "new_api": "torch.linalg.solve",
+    "library": "torch",
+    "note": "solve is deprecated or removed in recent torch versions.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "torch.svd",
+    "new_api": "torch.linalg.svd",
+    "library": "torch",
+    "note": "svd is deprecated or removed in recent torch versions.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "torch.symeig",
+    "new_api": "torch.linalg.eigh",
+    "library": "torch",
+    "note": "symeig is deprecated or removed in recent torch versions.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "torch.testing.assert_allclose",
+    "new_api": "torch.testing.assert_close",
+    "library": "torch",
+    "note": "assert_allclose is deprecated or removed in recent torch versions.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  },
+  {
+    "old_api": "torch.triangular_solve",
+    "new_api": "torch.linalg.solve_triangular",
+    "library": "torch",
+    "note": "triangular_solve is deprecated or removed in recent torch versions.",
+    "deprecated_in": null,
+    "removed_in": null,
+    "deprecated_on": null
+  }
+]
