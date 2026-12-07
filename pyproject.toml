@@ -18,6 +18,15 @@ outdated-checker = "outdated_checker.cli:app"
 # GPU-node only: `uv sync --extra gen` (generation) or `--extra train` (DPO). Pin after first working run.
 gen = ["vllm"]
 train = ["torch", "transformers", "trl", "peft", "datasets", "accelerate"]
+ml = [
+    "torch>=2.14.1",
+    "transformers>=5.20.2",
+]
+onnx = [
+    "onnx>=1.23.2",
+    "onnxruntime>=1.23.2",
+    "onnxscript>=0.7.2",
+]
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.5"]
@@ -39,3 +48,7 @@ src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
+
+[tool.uv]
+# vllm pins an exact torch that is older than the ml extra's floor; they are never installed together.
+conflicts = [[{ extra = "gen" }, { extra = "ml" }]]

@@ -64,6 +64,17 @@ The fast detector runs constantly; the slower fixer runs only on demand.
 ```
 ---
 
+## Model weights (placeholders until published)
+
+The trained models are hosted on HuggingFace. The repo ids are two placeholder strings in
+`src/outdated_checker/weights.py`; once the weights are published, replace them (grep
+`HF_WEIGHTS_LINK_PLACEHOLDER`):
+
+- `HF_WEIGHTS_LINK_PLACEHOLDER_BERT`: CodeBERT detector (ONNX folder). Used by `OnnxCodeBertDetector` and `CodeBertDetector`, which use a local `outputs/codebert-onnx` / `outputs/codebert` folder first and download from the Hub only if it is missing.
+- `HF_WEIGHTS_LINK_PLACEHOLDER_QWEN`: DPO-tuned Qwen2.5-Coder fixer. Not wired in yet: the fixer still talks to Ollama (`qwen2.5-coder:3b`); switch `fixer/llm.py` to the HF weights after the swap.
+
+---
+
 ## Repo layout / quickstart
 
 Status: the data pipeline and a DPO training script now exist but have not been run on a GPU (see the Explorer section below). The rule baseline, parsing, extraction,

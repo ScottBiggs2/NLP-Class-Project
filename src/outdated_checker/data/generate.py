@@ -46,14 +46,26 @@ def generate(
     max_tokens: int = 1024,
     batch_size: int = 2048,
     seed: int = 0,
+    dtype: str = "bfloat16",
+    max_model_len: int | None = None,
+    gpu_memory_utilization: float = 0.9,
 ) -> int:
-    """Append generations to `out` in batches, so a killed job loses at most one batch."""
+    """Append generations to `out` in batches, so a killed job loses at most one batch.
+
+    For a quantized model (e.g. AWQ) pass dtype="auto". On a small GPU set max_model_len
+    (e.g. 4096): vLLM otherwise reserves KV cache for Llama 3.1's full 128k context."""
     from vllm import LLM, SamplingParams  # heavy and GPU-only: imported lazily
 
     todo = pending(prompts, samples, done_keys(out))
     if not todo:
         return 0
-    llm = LLM(model=model, dtype="bfloat16", seed=seed)
+    llm = LLM(
+        model=model,
+        dtype=dtype,
+        seed=seed,
+        max_model_len=max_model_len,
+        gpu_memory_utilization=gpu_memory_utilization,
+    )
     out.parent.mkdir(parents=True, exist_ok=True)
     written = 0
     with out.open("a") as f:

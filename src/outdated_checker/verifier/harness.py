@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import posixpath
+import ntpath
 import re
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -36,7 +36,8 @@ def run_sample(
         line = m.group(0).strip()
         # Only warnings located in the sample count. Library-internal ones (stacklevel pointing
         # inside a package) say nothing about whether the sample uses an outdated API.
-        if posixpath.basename(m.group("file")) == SAMPLE_NAME:
+        # ntpath splits on both / and \, so Docker paths and local Windows paths both work
+        if ntpath.basename(m.group("file")) == SAMPLE_NAME:
             sample_warnings.append(line)
         else:
             other_warnings.append(line)
