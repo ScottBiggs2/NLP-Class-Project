@@ -153,11 +153,16 @@ def split_pairs(
     fractions: tuple[float, float, float] = (0.8, 0.1, 0.1),
     seed: int = 0,
 ) -> tuple[list[PreferencePair], list[PreferencePair], list[PreferencePair]]:
-    """Group-by-question split: every pair of a question lands in the same part."""
+    """Group-by-question split: every pair of a question lands in the same part.
+
+    The hash is salted with "split:" because `select_questions` keeps the questions with the
+    smallest sha1(f"{seed}:{id}"): reusing that exact hash here put every selected question in
+    train."""
     import hashlib
 
     parts: tuple[list[PreferencePair], ...] = ([], [], [])
     for p in pairs:
-        u = int(hashlib.sha1(f"{seed}:{p.question_id}".encode()).hexdigest()[:8], 16) / 0xFFFFFFFF
+        key = f"split:{seed}:{p.question_id}".encode()
+        u = int(hashlib.sha1(key).hexdigest()[:8], 16) / 0xFFFFFFFF
         parts[0 if u < fractions[0] else 1 if u < fractions[0] + fractions[1] else 2].append(p)
     return parts

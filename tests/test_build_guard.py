@@ -67,3 +67,24 @@ def test_removed_api_messages_are_outdated():
 def test_coroutine_attribute_error_is_a_bug_not_outdated():
     msg = "'coroutine' object has no attribute 'capacity'"
     assert label_run(_failed("AttributeError", msg)) == Label.BROKEN
+
+
+def test_split_is_independent_of_question_selection():
+    """sample_questions keeps the smallest sha1(f"{seed}:{id}"); the split must not reuse that
+    hash, or every selected question lands in train."""
+    import hashlib
+
+    from outdated_checker.data.build import split_pairs
+    from outdated_checker.schemas import PreferencePair
+
+    ids = sorted(
+        (f"q{i}" for i in range(5000)), key=lambda q: hashlib.sha1(f"0:{q}".encode()).hexdigest()
+    )
+    msg = [{"role": "user", "content": "x"}]
+    pairs = [
+        PreferencePair(question_id=q, prompt=msg, chosen=msg, rejected=msg,
+                       chosen_id="c", rejected_id="r")
+        for q in ids[:500]
+    ]  # fmt: skip
+    train, val, test = split_pairs(pairs, seed=0)
+    assert len(val) > 20 and len(test) > 20
