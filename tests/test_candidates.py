@@ -41,6 +41,11 @@ def test_builtin_float_is_skipped_but_method_float_is_kept():
     assert _apis(code) == [("?.float", 3)]
 
 
+def test_unimported_bare_name_is_kept_but_assignment_is_not():
+    code = "load_boston = None\ndata = load_boston()\n"
+    assert _apis(code) == [("?.load_boston", 2)]
+
+
 def test_syntax_error_falls_back_to_regex():
     code = "def f(:\n    self.df.append(row)\n    pd.read_csv('a', error_bad_lines=False)\n"
     assert _apis(code) == [("?.append", 2), ("?.error_bad_lines", 3)]

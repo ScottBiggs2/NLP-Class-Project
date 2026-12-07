@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import builtins
 import re
 from dataclasses import dataclass
 
@@ -10,6 +11,7 @@ from ..baseline.rules import RuleTable
 from ..parsing.calls import extract_references
 
 MARK = "# >>> "
+BUILTINS = set(dir(builtins))
 
 Span = tuple[int, int, int, int]
 
@@ -75,10 +77,10 @@ def _ast_candidates(code: str, names: set[str]) -> list[Candidate]:
         if isinstance(node, ast.Attribute) and node.attr in names:
             span = _span(node)
             found.append(_make(resolved.get(span), node.attr, span))
-        elif isinstance(node, ast.Name) and node.id in names:
+        elif isinstance(node, ast.Name) and node.id in names and isinstance(node.ctx, ast.Load):
             qualname = resolved.get(_span(node))
-            # a bare name only counts when it was imported, so builtins like float() are skipped
-            if qualname:
+            # snippets often lack imports, so only Python's own names like float() are skipped
+            if qualname or node.id not in BUILTINS:
                 found.append(_make(qualname, node.id, _span(node)))
         elif isinstance(node, ast.Call):
             func_qualname = resolved.get(_span(node.func))

@@ -72,16 +72,26 @@ def hard_cases() -> list[Case]:
     return cases
 
 
-def run(detector: Detector, cases: list[Case]) -> dict:
+def flag_all(detector: Detector, cases: list[Case]) -> tuple[list[int], list[float]]:
     """A case counts as flagged when the detector reports a finding on its target line."""
-    y_true, y_pred, ms = [], [], []
-    missed, false_alarms = [], []
-    by_kind: dict[str, list[tuple[int, int]]] = defaultdict(list)
+    flags, ms = [], []
     for case in cases:
         start = time.perf_counter()
         findings = detector.predict(case.code)
         ms.append((time.perf_counter() - start) * 1000)
-        flagged = int(any(f.line == case.line for f in findings))
+        flags.append(int(any(f.line == case.line for f in findings)))
+    return flags, ms
+
+
+def run(detector: Detector, cases: list[Case]) -> dict:
+    return summarize(cases, *flag_all(detector, cases))
+
+
+def summarize(cases: list[Case], flags: list[int], ms: list[float]) -> dict:
+    y_true, y_pred = [], []
+    missed, false_alarms = [], []
+    by_kind: dict[str, list[tuple[int, int]]] = defaultdict(list)
+    for case, flagged in zip(cases, flags, strict=True):
         y_true.append(case.label)
         y_pred.append(flagged)
         by_kind[case.kind].append((case.label, flagged))
@@ -149,9 +159,7 @@ def main() -> None:
     if not args.rules_only:
         from .codebert import CodeBertDetector
 
-        codebert = CodeBertDetector(args.model)
-        detectors["CodeBERT"] = codebert
-        detectors["rules + CodeBERT"] = Both(rules_wang, codebert)
+        detectors["CodeBERT"] = CodeBertDetector(args.model)
 
     test_sets = {
         "Wang, clean": wang_cases(DATA / "by_function"),
@@ -162,9 +170,20 @@ def main() -> None:
     for set_name, cases in test_sets.items():
         cases = cases[: args.limit] if args.limit else cases
         results[set_name] = {}
+        outputs = {}
         for name, detector in detectors.items():
             print(f"{set_name} / {name} ...", flush=True)
-            results[set_name][name] = run(detector, cases)
+            outputs[name] = flag_all(detector, cases)
+            results[set_name][name] = summarize(cases, *outputs[name])
+        if "CodeBERT" in outputs:
+            # reuse both runs instead of running CodeBERT again: flagged by either, time of both
+            (rule_flags, rule_ms), (bert_flags, bert_ms) = (
+                outputs["rules (43 Wang)"],
+                outputs["CodeBERT"],
+            )
+            flags = [a | b for a, b in zip(rule_flags, bert_flags, strict=True)]
+            ms = [a + b for a, b in zip(rule_ms, bert_ms, strict=True)]
+            results[set_name]["rules + CodeBERT"] = summarize(cases, flags, ms)
 
     # Way B: test APIs were never seen in training, and the rules only know the training APIs
     unseen = wang_cases(DATA / "by_api")
