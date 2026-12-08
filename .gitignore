@@ -14,3 +14,5 @@ data/interim/*
 data/processed/*
 !data/**/.gitkeep
 *.pdf
+*.tex
+*.png
