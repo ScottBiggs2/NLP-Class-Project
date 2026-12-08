@@ -1,0 +1,64 @@
+# Original project proposal
+
+Our proposal: 
+
+```
+CS 6120 Project Proposal: Outdated AI Code Checker
+Team
+Muhammad Bilal (bilal.muh@northeastern.edu) · Juan Franco Boeta (francoboeta.j@northeastern.edu) · Zikai Huang (huang.zika@northeastern.edu) · Scott Biggs (biggs.s@northeastern.edu)
+Objective
+AI coding assistants often write Python that calls deprecated library functions. We will build a VS Code extension that flags outdated calls in AI-written code and suggests the current replacement, using small models that run locally.
+Motivation and novelty
+LLMs learn from old code, so they keep suggesting APIs that libraries have since deprecated or removed. That code breaks or warns when a project upgrades its dependencies. Prior work measures how often LLMs do this or edits model weights to fix it. We combine three things we have not seen together: labels from actually running the code against the newest library version, a small model trained to prefer current APIs, and a live checker inside the editor.
+Data
+Scope: pandas, NumPy, scikit-learn and PyTorch, comparing an older pinned version against the newest release.
+
+Source
+Size
+Use
+Wang et al., ICSE 2025
+28,125 prompts, 145 API mappings, 8 libraries
+Prompts and known old to new mappings
+EDAPIBench
+3,000+ instances, 70+ deprecated APIs
+Extra training and test cases
+API evolution benchmark
+270 API updates (45 deprecated)
+Held-out test set
+Harvested outputs from older open code models (e.g. CodeLlama)
+Target ~10,000 code answers
+Outdated "rejected" examples
+Official library changelogs
+4 libraries
+Retrieval source and rule table
+
+Every code sample is labeled by a verifier: we run it in a Docker (or Apptainer if on Explorer) sandbox with the newest library installed and record any error or DeprecationWarning.
+NLP tasks and approach
+Tasks: classification (is this call outdated?), retrieval (find the matching changelog entry) and generation (write the modern replacement).
+Preprocessing: extract code blocks from model answers, parse them with Python's ast, resolve import aliases (pd, np), and drop near-duplicates.
+Baseline: rule-based checker that matches parsed calls against a table built from changelogs. The ML parts must beat it.
+Detector: fine-tune CodeBERT (~125M parameters) to classify code spans as outdated or current.
+Fixer: retrieve the relevant changelog text, then a small code LLM (~1.5B, e.g. Qwen2.5-Coder) writes the fix. We train it with LoRA, first supervised fine-tuning, then DPO on (current, outdated) answer pairs.
+Stretch goal: RL with verifiable rewards (RLVR), using the verifier's pass/fail as the reward.
+Class imbalance: most generated code is likely current, so outdated examples are the minority. We will use class weights, oversample outdated examples, and report macro-F1 instead of accuracy.
+Evaluation
+Detector: precision, recall and macro-F1 against the rule-based baseline.
+Fixer: share of fixes that run clean on the newest library version and share that still pass the original task's tests.
+Before vs. after training: outdated-API rate of the base model vs. our LoRA-trained model on the same prompts.
+Leakage check: test on deprecations newer than the base model's training data, so the model cannot have memorized them.
+Serving time
+Training runs once on a cloud GPU (one A100 on Explorer or GCP, using LoRA). Serving runs entirely on the developer's laptop, so no code leaves the machine.
+Component
+Runs on
+Target latency
+Rule checker + CodeBERT detector
+Laptop CPU
+Under 50 ms per file, on every save
+Fixer LLM (4-bit, ~1 GB, via Ollama)
+Laptop CPU or GPU
+A few seconds, only when a flagged line is clicked
+
+The fast detector runs constantly; the slower fixer runs only on demand.
+
+
+```
