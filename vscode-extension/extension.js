@@ -19,8 +19,13 @@ function stopChecker() {
     if (worker) worker.stop(new Error('Checker stopped'));
 }
 
+// Resolve symlinks/junctions so an install linked from ~/.vscode/extensions still finds the repo.
+function repoRoot(extensionPath) {
+    try { return path.dirname(fs.realpathSync(extensionPath)); } catch { return path.dirname(extensionPath); }
+}
+
 function runChecker(extensionPath, code, config) {
-    const root = path.dirname(extensionPath);
+    const root = repoRoot(extensionPath);
     const python = pythonPath(root, config);
     const factory = config.get('detectorFactory') ?? DEFAULT_FACTORY;
     const key = JSON.stringify([root, python, factory]);
@@ -66,7 +71,7 @@ function runChecker(extensionPath, code, config) {
 }
 
 function runFixer(extensionPath, code, finding, config) {
-    const root = path.dirname(extensionPath);
+    const root = repoRoot(extensionPath);
     return new Promise((resolve, reject) => {
         const child = spawn(pythonPath(root, config), ['-m', 'outdated_checker.fixer.bridge'], {
             cwd: root, windowsHide: true,
@@ -89,7 +94,8 @@ function runFixer(extensionPath, code, finding, config) {
                 resolve(result);
             } catch (error) { reject(error); }
         });
-        child.stdin.end(JSON.stringify({code, finding}), 'utf8');
+        const model = config.get('fixerModel');
+        child.stdin.end(JSON.stringify(model ? {code, finding, model} : {code, finding}), 'utf8');
     });
 }
 
