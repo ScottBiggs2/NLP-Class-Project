@@ -43,7 +43,13 @@
           "type": "string",
           "default": "outdated_checker.detector.onnx_detector:default_detector",
           "scope": "machine-overridable",
-          "description": "Detector module:factory. Empty uses RuleDetector; default uses ONNX INT8."
+          "description": "Detector module:factory. Empty uses RuleDetector; default uses the fp32 ONNX CodeBERT detector."
+        },
+        "outdatedChecker.fixerModel": {
+          "type": "string",
+          "default": "",
+          "scope": "machine-overridable",
+          "description": "Fixer model. Empty uses the backend default (DPO Qwen 1.5B via transformers); an Ollama tag such as qwen2.5-coder:3b uses Ollama."
         }
       }
     }
