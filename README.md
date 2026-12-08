@@ -22,6 +22,7 @@ The paper draft (`docs/report.tex`) is a local file; `*.tex` is git-ignored.
 |---|---|
 | DPO model vs base, writing code (56 unseen questions) | Outdated answers 93 (7.2%) to **0**; passing answers 476 to 635 |
 | Fixer, 35 hand-written cases | 3B via Ollama 88.6% clean; 1.5B base 80.0%; 1.5B + DPO 80.0% (same 7 failures) |
+| Extension demo file, 10 outdated calls (`demo/sales_report.py`) | Fix correct: 3B via Ollama 10/10; our DPO model (GGUF q8_0) 6/10 |
 | Detector vs rules, imports removed | macro-F1 0.996 vs 0.391 |
 | Detector vs rules, 24 hand-written hard cases | macro-F1 0.917 vs 0.496 |
 | Rules alone, clean code with imports | macro-F1 0.997 |
@@ -93,7 +94,15 @@ You run it in a development window instead of installing it.
    ```
    A squiggle appears. Press Cmd+., choose **Fix with Qwen**, review the diff, and apply.
 
-The first fix downloads and loads the DPO model, which takes a few minutes. Every fix reloads it, because each runs in a fresh process.
+**Choosing the fixer.** `outdatedChecker.fixerModel` selects it (see `demo/README.md` for a worked example):
+
+| Setting | Fixer | Notes |
+|---|---|---|
+| empty (default) | DPO Qwen 1.5B through transformers | First fix downloads about 3 GB and takes a few minutes; every fix reloads the model (about 35 s each in the demo) |
+| `hf.co/jfrancoboeta/Llama-distilled-Qwen2.5-Coder-1.5B-DPO-current-api-GGUF` | Same DPO model as q8_0 GGUF in Ollama | About 4 s per fix; run `ollama pull` on that name first. [GGUF repo](https://huggingface.co/jfrancoboeta/Llama-distilled-Qwen2.5-Coder-1.5B-DPO-current-api-GGUF) |
+| `qwen2.5-coder:3b` | Stock 3B in Ollama (`ollama pull qwen2.5-coder:3b`) | About 5 s per fix; fixed all 10 demo calls, against 6 of 10 for the DPO model |
+
+For a live demo, the 3B model through Ollama is the safest choice. The DPO model is the one we trained.
 Errors go to View, Output, "Outdated Checker". More detail is in [`vscode-extension/README.md`](vscode-extension/README.md).
 
 ## Repo layout
@@ -108,9 +117,10 @@ Errors go to View, Output, "Outdated Checker". More detail is in [`vscode-extens
 | `src/outdated_checker/data/`, `train/` | Data pipeline (generate, build dataset, build pairs) and DPO training |
 | `src/outdated_checker/weights.py` | HuggingFace repo ids and download logic |
 | `vscode-extension/` | The extension |
-| `scripts/` | `harvest/` (full DPO dataset run), Slurm scripts, `make_pairs.sh`; `dpo_eval/` is in PR #2 |
+| `scripts/` | `harvest/` (full DPO dataset run), `dpo_eval/` (DPO evaluation, LoRA merge), Slurm scripts, `make_pairs.sh` |
 | `configs/` | Library versions, rule tables, prompt nudges |
 | `docker/` | Verifier images (Docker; the Apptainer definition is stale) |
+| `demo/` | A file with 10 outdated calls for trying the extension |
 | `docs/` | Proposal, data pipeline guide, dataset research, paper draft |
 | `CODEBERT_SUMMARY.md` | How the detector works, file by file |
 
@@ -118,7 +128,6 @@ To rebuild the training data or rerun DPO, follow [`docs/data-pipeline.md`](docs
 
 ## Open items
 
-- PR #2 (Juan): DPO training and evaluation scripts, not yet on `main`.
 - Muhammed's commit `9d88f30` on `codebert-detector`: the candidate finder also considers unimported bare names, and `evaluate.py` reuses runs. The imports-removed CodeBERT score above probably depends on it.
 - Rerun the CodeBERT versus rules evaluation on code that models actually write; hand-audit about 50 verifier labels; GitChameleon held-out eval.
-- GGUF export of the DPO model for Ollama; keep the fixer model loaded between fixes; RLVR stretch goal.
+- Only a q8_0 GGUF exists; no smaller quantization. Keep the transformers fixer loaded between fixes; RLVR stretch goal.
