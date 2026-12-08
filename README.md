@@ -67,9 +67,12 @@ Both models are public on HuggingFace and download on first use (no login). A lo
 |---|---|---|
 | CodeBERT detector (ONNX fp32 + PyTorch, threshold in `detector.json`) | [ScottBiggs2/codebert-outdated-api-detector](https://huggingface.co/ScottBiggs2/codebert-outdated-api-detector) | `outputs/codebert-onnx`, `outputs/codebert` |
 | DPO-tuned Qwen2.5-Coder-1.5B (merged; a `-lora` adapter repo also exists) | [jfrancoboeta/Llama-distilled-Qwen2.5-Coder-1.5B-DPO-current-api](https://huggingface.co/jfrancoboeta/Llama-distilled-Qwen2.5-Coder-1.5B-DPO-current-api) | HF cache |
+| Same DPO model as GGUF q8_0, for Ollama | [jfrancoboeta/Llama-distilled-Qwen2.5-Coder-1.5B-DPO-current-api-GGUF](https://huggingface.co/jfrancoboeta/Llama-distilled-Qwen2.5-Coder-1.5B-DPO-current-api-GGUF) | Ollama store |
 
 The detector's ONNX file is about 500 MB, and the DPO model about 3 GB (about 6 GB of RAM in fp32 on a Mac). Stock Ollama
-`qwen2.5-coder:3b` still works with `--model qwen2.5-coder:3b`. Ollama cannot load the Hugging Face weights without a GGUF conversion.
+`qwen2.5-coder:3b` still works with `--model qwen2.5-coder:3b`. The DPO model runs in Ollama from the GGUF repo
+(`ollama run hf.co/jfrancoboeta/Llama-distilled-Qwen2.5-Coder-1.5B-DPO-current-api-GGUF`, 1.6 GB). In the extension, set
+`outdatedChecker.fixerModel` to an Ollama model name; see `demo/README.md`.
 Tests never touch the network.
 
 ## Running the VS Code extension
