@@ -7,10 +7,11 @@ import sys
 import time
 
 import torch
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
 from outdated_checker.fixer.cases import CASES
 from outdated_checker.fixer.evaluate import case_inputs
 from outdated_checker.fixer.prompt import build_messages
-from transformers import AutoModelForCausalLM, AutoTokenizer
 
 model_dir, out = sys.argv[1:3]
 tok = AutoTokenizer.from_pretrained(model_dir)

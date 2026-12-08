@@ -8,7 +8,6 @@ from outdated_checker.fixer.cases import CASES
 from outdated_checker.fixer.evaluate import case_inputs, evaluate, summarize, validate
 from outdated_checker.fixer.llm import LLMFixer
 from outdated_checker.fixer.prompt import build_messages
-
 from outdated_checker.verifier.runner import DockerSandbox
 
 sandbox = DockerSandbox("verifier:new")
